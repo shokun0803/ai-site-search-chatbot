@@ -2,7 +2,7 @@
 Contributors: shokun0803
 Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.3.1
 License: GPLv2 or later
