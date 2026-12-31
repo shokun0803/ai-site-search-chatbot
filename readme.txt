@@ -4,7 +4,7 @@ Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 3. Saved Knowledge Base review screen with approval status and CSV export/import.
 
 == Changelog ==
+
+= 1.3.6 =
+* Fixed answers from saved knowledge listing search results as sources. They now list the source posts of the entry, so posts removed from it no longer appear.
 
 = 1.3.5 =
 * Fixed cached answers being used instead of saved knowledge that was approved or edited later.
@@ -246,6 +249,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 * Added general site-guidance answers, an admin chat log viewer, AI reply rate limits, the Google Gemini provider, and Gutenberg block support.
 
 == Upgrade Notice ==
+
+= 1.3.6 =
+Answers from saved knowledge now list only the source posts set in the entry. If you use saved knowledge, check that its source posts are the ones you want visitors to see.
 
 = 1.3.5 =
 Answers now follow saved knowledge as soon as it is approved or edited. Also fixes the knowledge list on sites with plain permalinks. No settings changes are required.
