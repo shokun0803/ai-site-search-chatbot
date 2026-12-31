@@ -441,10 +441,10 @@ final class AISite_Search_Chatbot {
 		self::clear_usage_metrics_cache();
 
 		$daily_usage_table = self::get_daily_usage_table_name();
-		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $daily_usage_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removes the plugin's own table when its data is deleted.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $daily_usage_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removes the plugin's own table when its data is deleted.
 
 		$table_name = self::get_knowledge_base_table_name();
-		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removes the plugin's own table when its data is deleted.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table_name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removes the plugin's own table when its data is deleted.
 
 		self::delete_plugin_transient_options();
 		delete_post_meta_by_key( self::SHORTCODE_TEXT_META_KEY );
@@ -459,8 +459,8 @@ final class AISite_Search_Chatbot {
 		$domain = 'ai-site-search-chatbot';
 		$language_dir = trailingslashit( AISCB_DIR . 'languages' );
 
-		load_plugin_textdomain( $domain, false, dirname( plugin_basename( AISCB_FILE ) ) . '/languages' );
-
+		// WordPress registers the Domain Path itself. The bundled file is loaded here
+		// because default settings are translated before "init".
 		if ( is_textdomain_loaded( $domain ) ) {
 			return;
 		}
@@ -1222,31 +1222,40 @@ final class AISite_Search_Chatbot {
 		}
 		$search = isset( $args['search'] ) ? self::trim_chat_log_text( (string) $args['search'], 200 ) : '';
 
-		$where_clauses = array( '1=%d' );
-		$params = array( 1 );
+		$like = '%' . $wpdb->esc_like( $search ) . '%';
 
-		if ( '' !== $status ) {
-			$where_clauses[] = 'status = %s';
-			$params[] = $status;
-		}
-
-		if ( '' !== $search ) {
-			$where_clauses[] = '(question_generalized LIKE %s OR answer_generalized LIKE %s)';
-			$like = '%' . $wpdb->esc_like( $search ) . '%';
-			$params[] = $like;
-			$params[] = $like;
-		}
-
-		$where_sql = implode( ' AND ', $where_clauses );
-		// $where_sql holds only fixed placeholder clauses; every value is in $params.
-		$count_sql = "SELECT COUNT(*) FROM %i WHERE {$where_sql}";
-		$list_sql = "SELECT * FROM %i WHERE {$where_sql} ORDER BY updated_at DESC LIMIT %d OFFSET %d";
-		$params = array_merge( array( $table_name ), $params );
-
-		$total = (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$params[] = $per_page;
-		$params[] = $offset;
-		$rows = $wpdb->get_results( $wpdb->prepare( $list_sql, $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		// Each filter is skipped when its value is empty.
+		$total = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the plugin's own table; the admin list must be current.
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i
+				WHERE ( %s = '' OR status = %s )
+					AND ( %s = '' OR question_generalized LIKE %s OR answer_generalized LIKE %s )",
+				$table_name,
+				$status,
+				$status,
+				$search,
+				$like,
+				$like
+			)
+		);
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the plugin's own table; the admin list must be current.
+			$wpdb->prepare(
+				"SELECT * FROM %i
+				WHERE ( %s = '' OR status = %s )
+					AND ( %s = '' OR question_generalized LIKE %s OR answer_generalized LIKE %s )
+				ORDER BY updated_at DESC
+				LIMIT %d OFFSET %d",
+				$table_name,
+				$status,
+				$status,
+				$search,
+				$like,
+				$like,
+				$per_page,
+				$offset
+			),
+			ARRAY_A
+		);
 
 		return array(
 			'items' => array_map( array( __CLASS__, 'map_knowledge_base_row' ), is_array( $rows ) ? $rows : array() ),
@@ -1265,7 +1274,7 @@ final class AISite_Search_Chatbot {
 		$data['updated_at'] = $now;
 		$data['approved_at'] = 'approved' === $data['status'] ? $now : null;
 
-		$inserted = $wpdb->insert(
+		$inserted = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- writes to the plugin's own table.
 			self::get_knowledge_base_table_name(),
 			$data,
 			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s' )
@@ -1296,7 +1305,7 @@ final class AISite_Search_Chatbot {
 			$data['approved_at'] = null;
 		}
 
-		$updated = $wpdb->update(
+		$updated = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- writes to the plugin's own table, whose rows are not cached.
 			self::get_knowledge_base_table_name(),
 			$data,
 			array( 'id' => $id ),
@@ -1314,7 +1323,7 @@ final class AISite_Search_Chatbot {
 	private static function delete_knowledge_base_entry( int $id ): bool {
 		global $wpdb;
 
-		$deleted = $wpdb->delete( self::get_knowledge_base_table_name(), array( 'id' => $id ), array( '%d' ) );
+		$deleted = $wpdb->delete( self::get_knowledge_base_table_name(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- writes to the plugin's own table, whose rows are not cached.
 
 		return false !== $deleted;
 	}
@@ -4336,7 +4345,7 @@ final class AISite_Search_Chatbot {
 		// every actual value goes through $wpdb->prepare() via $params before the query runs.
 		$sql = "SELECT ID, (" . implode( ' + ', $score_parts ) . ") AS relevance_score FROM {$wpdb->posts} WHERE post_type IN ({$type_placeholders}) AND post_status = 'publish' AND post_password = '' AND (" . implode( ' OR ', $where_parts ) . ") ORDER BY relevance_score DESC, post_modified_gmt DESC LIMIT 10"; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$prepared_sql = $wpdb->prepare( $sql, $params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$post_rows = $wpdb->get_results( $prepared_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$post_rows = $wpdb->get_results( $prepared_sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- prepared above; WP_Query cannot rank by relevance across these fields.
 
 		if ( empty( $post_rows ) ) {
 			return array();
@@ -4872,7 +4881,7 @@ final class AISite_Search_Chatbot {
 
 		$table_name = self::get_daily_usage_table_name();
 		$now = current_time( 'mysql', true );
-		$existing_id = (int) $wpdb->get_var(
+		$existing_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the counter update below needs the current row of the plugin's own table.
 			$wpdb->prepare(
 				'SELECT id FROM %i WHERE local_day_key = %s LIMIT 1',
 				$table_name,
@@ -4881,7 +4890,7 @@ final class AISite_Search_Chatbot {
 		);
 
 		if ( $existing_id > 0 ) {
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic increment on the plugin's own table; the metrics cache is cleared below.
 				$wpdb->prepare(
 					'UPDATE %i
 					SET requests_count = requests_count + %d,
@@ -4905,7 +4914,7 @@ final class AISite_Search_Chatbot {
 			return;
 		}
 
-		$wpdb->insert(
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- writes to the plugin's own table.
 			$table_name,
 			array(
 				'local_day_key' => $buffer['local_day_key'],
@@ -4930,7 +4939,7 @@ final class AISite_Search_Chatbot {
 		$table_name = self::get_daily_usage_table_name();
 		$limit = max( 1, min( 90, $days ) );
 
-		$rows = $wpdb->get_results(
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the plugin's own table; get_usage_metrics_overview() caches the result.
 			$wpdb->prepare(
 				'SELECT local_day_key, day_start_utc, day_end_utc, requests_count, input_tokens, output_tokens, total_tokens
 				FROM %i
@@ -4966,12 +4975,12 @@ final class AISite_Search_Chatbot {
 
 		$option_name_like = $wpdb->esc_like( '_transient_aiscb_' ) . '%';
 		$timeout_name_like = $wpdb->esc_like( '_transient_timeout_aiscb_' ) . '%';
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $option_name_like, $timeout_name_like ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $option_name_like, $timeout_name_like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- WordPress has no API for deleting transients by prefix.
 
 		if ( is_multisite() && isset( $wpdb->sitemeta ) ) {
 			$site_option_name_like = $wpdb->esc_like( '_site_transient_aiscb_' ) . '%';
 			$site_timeout_name_like = $wpdb->esc_like( '_site_transient_timeout_aiscb_' ) . '%';
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s", $site_option_name_like, $site_timeout_name_like ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s", $site_option_name_like, $site_timeout_name_like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- WordPress has no API for deleting transients by prefix.
 		}
 	}
 
