@@ -1572,78 +1572,167 @@ final class AISite_Search_Chatbot {
 		return self::calculate_set_similarity( array_map( 'strval', $candidate_source_ids ), array_map( 'strval', $current_result_ids ) );
 	}
 
+	/**
+	 * Finds the approved entries closest to the question, however many entries
+	 * the site has. Every entry is first ranked from its question and source IDs
+	 * alone. The costlier source post checks then run from the best match down,
+	 * and stop once no remaining entry could still reach the top.
+	 */
 	private static function get_approved_knowledge_base_candidates( string $message, array $results, int $limit = 5 ): array {
-		$entries = self::list_knowledge_base_entries(
-			array(
-				'status' => 'approved',
-				'page' => 1,
-				'per_page' => 100,
-			)
-		);
 		$current_result_ids = self::get_result_ids( $results );
+		$matches = self::rank_approved_knowledge_base_entries( $message, $current_result_ids );
 		$candidates = array();
-		$all_source_ids = array();
 
-		foreach ( $entries['items'] as $entry ) {
-			$all_source_ids = array_merge( $all_source_ids, $entry['source_post_ids'] );
-		}
-
-		if ( ! empty( $all_source_ids ) ) {
-			_prime_post_caches( array_values( array_unique( $all_source_ids ) ), false, false );
-		}
-
-		foreach ( $entries['items'] as $entry ) {
-			if ( ! empty( $entry['pii_flag'] ) ) {
-				continue;
+		foreach ( array_chunk( $matches, 50 ) as $chunk ) {
+			if ( self::has_enough_knowledge_candidates( $candidates, $limit, $chunk[0]['max_score'] ) ) {
+				break;
 			}
 
-			// Entries whose source posts are no longer public must not be reused:
-			// drop the unavailable sources, and skip the entry once none remain.
-			// Entries written without any source posts are left as they are.
-			if ( ! empty( $entry['source_post_ids'] ) ) {
-				$entry['source_post_ids'] = self::get_available_source_post_ids( $entry['source_post_ids'] );
+			_prime_post_caches( array_values( array_unique( array_merge( ...array_column( $chunk, 'source_post_ids' ) ) ) ), false, false );
 
-				if ( empty( $entry['source_post_ids'] ) ) {
+			foreach ( $chunk as $match ) {
+				if ( self::has_enough_knowledge_candidates( $candidates, $limit, $match['max_score'] ) ) {
+					break 2;
+				}
+
+				// Entries whose source posts are no longer public must not be reused:
+				// drop the unavailable sources, and skip the entry once none remain.
+				// Entries written without any source posts are left as they are.
+				if ( ! empty( $match['source_post_ids'] ) ) {
+					$match['source_post_ids'] = self::get_available_source_post_ids( $match['source_post_ids'] );
+
+					if ( empty( $match['source_post_ids'] ) ) {
+						continue;
+					}
+				}
+
+				$text_score = $match['text_score'];
+				$source_score = self::calculate_source_overlap_score( $match['source_post_ids'], $current_result_ids );
+
+				if ( $text_score < 0.18 && $source_score <= 0.0 ) {
 					continue;
 				}
+
+				// A source replaced by a newer post in the current results means the
+				// saved answer may be outdated, so let a fresh answer be generated.
+				foreach ( $match['source_post_ids'] as $source_id ) {
+					if ( self::is_post_superseded_by_results( (int) $source_id, $results ) ) {
+						continue 2;
+					}
+				}
+
+				$match['source_score'] = $source_score;
+				$match['score'] = self::combine_knowledge_match_scores( $text_score, $source_score );
+				$candidates[] = $match;
 			}
+		}
 
-			$text_score = self::calculate_question_similarity_score( $message, (string) $entry['question_generalized'] );
-			$source_score = self::calculate_source_overlap_score( $entry['source_post_ids'], $current_result_ids );
-			$total_score = max( $text_score, ( $text_score * 0.75 ) + ( $source_score * 0.25 ) );
+		$selected = array();
 
-			if ( $text_score < 0.18 && $source_score <= 0.0 ) {
+		foreach ( array_slice( self::sort_knowledge_matches( $candidates, 'score' ), 0, $limit ) as $candidate ) {
+			$entry = self::get_knowledge_base_entry( $candidate['id'] );
+
+			if ( empty( $entry ) ) {
 				continue;
 			}
 
-			// A source replaced by a newer post in the current results means the
-			// saved answer may be outdated, so let a fresh answer be generated.
-			foreach ( $entry['source_post_ids'] as $source_id ) {
-				if ( self::is_post_superseded_by_results( (int) $source_id, $results ) ) {
-					continue 2;
-				}
-			}
-
-			$candidates[] = array(
+			$entry['source_post_ids'] = $candidate['source_post_ids'];
+			$selected[] = array(
 				'entry' => $entry,
-				'score' => $total_score,
-				'text_score' => $text_score,
-				'source_score' => $source_score,
+				'score' => $candidate['score'],
+				'text_score' => $candidate['text_score'],
+				'source_score' => $candidate['source_score'],
 			);
 		}
 
-		usort(
-			$candidates,
-			static function ( array $left, array $right ): int {
-				if ( $left['score'] === $right['score'] ) {
-					return $right['entry']['use_count'] <=> $left['entry']['use_count'];
+		return $selected;
+	}
+
+	/**
+	 * Scores every approved entry without loading any posts. max_score is the
+	 * highest score an entry can still have once its unavailable sources are
+	 * dropped, so sorting by it never hides a better match.
+	 */
+	private static function rank_approved_knowledge_base_entries( string $message, array $current_result_ids ): array {
+		global $wpdb;
+
+		$table_name = self::get_knowledge_base_table_name();
+		$batch_size = 500;
+		$last_id = 0;
+		$matches = array();
+
+		do {
+			$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the plugin's own table; approvals and edits must apply at once.
+				$wpdb->prepare(
+					'SELECT id, question_generalized, source_post_ids, use_count, updated_at
+					FROM %i
+					WHERE status = %s AND pii_flag = 0 AND id > %d
+					ORDER BY id ASC
+					LIMIT %d',
+					$table_name,
+					'approved',
+					$last_id,
+					$batch_size
+				),
+				ARRAY_A
+			);
+			$rows = is_array( $rows ) ? $rows : array();
+
+			foreach ( $rows as $row ) {
+				$last_id = (int) $row['id'];
+				$source_ids = json_decode( (string) $row['source_post_ids'], true );
+				$source_ids = is_array( $source_ids ) ? array_values( array_map( 'absint', $source_ids ) ) : array();
+				$text_score = self::calculate_question_similarity_score( $message, (string) $row['question_generalized'] );
+				$shared_ids = array_intersect( $source_ids, $current_result_ids );
+
+				if ( $text_score < 0.18 && empty( $shared_ids ) ) {
+					continue;
 				}
 
-				return $right['score'] <=> $left['score'];
+				$matches[] = array(
+					'id' => $last_id,
+					'source_post_ids' => $source_ids,
+					'use_count' => (int) $row['use_count'],
+					'updated_at' => (string) $row['updated_at'],
+					'text_score' => $text_score,
+					'max_score' => self::combine_knowledge_match_scores( $text_score, self::calculate_source_overlap_score( $shared_ids, $current_result_ids ) ),
+				);
+			}
+		} while ( count( $rows ) === $batch_size );
+
+		return self::sort_knowledge_matches( $matches, 'max_score' );
+	}
+
+	private static function combine_knowledge_match_scores( float $text_score, float $source_score ): float {
+		return max( $text_score, ( $text_score * 0.75 ) + ( $source_score * 0.25 ) );
+	}
+
+	/**
+	 * Whether $limit confirmed candidates already score above $max_score, the
+	 * best any remaining entry can reach. Ties are still checked.
+	 */
+	private static function has_enough_knowledge_candidates( array $candidates, int $limit, float $max_score ): bool {
+		$better = 0;
+
+		foreach ( $candidates as $candidate ) {
+			if ( $candidate['score'] > $max_score && ++$better >= $limit ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function sort_knowledge_matches( array $matches, string $score_key ): array {
+		usort(
+			$matches,
+			static function ( array $left, array $right ) use ( $score_key ): int {
+				return array( $right[ $score_key ], $right['use_count'], $right['updated_at'], $right['id'] )
+					<=> array( $left[ $score_key ], $left['use_count'], $left['updated_at'], $left['id'] );
 			}
 		);
 
-		return array_slice( $candidates, 0, $limit );
+		return $matches;
 	}
 
 	/**
