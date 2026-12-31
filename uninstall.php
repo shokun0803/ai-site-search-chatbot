@@ -1,4 +1,9 @@
 <?php
+/**
+ * Deletes the plugin data on uninstall when the settings ask for it.
+ *
+ * @package AI_Site_Search_Chatbot
+ */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
@@ -12,9 +17,10 @@ if ( ! defined( 'AISCB_DIR' ) ) {
 	define( 'AISCB_DIR', __DIR__ . '/' );
 }
 
-require_once AISCB_DIR . 'includes/class-ai-site-search-chatbot.php';
+require_once AISCB_DIR . 'includes/class-aisite-search-chatbot.php';
+require_once AISCB_DIR . 'includes/class-aiscb-usage-metrics.php';
 
-$aiscb_settings = get_option( AISite_Search_Chatbot::OPTION_KEY, array() );
+$aiscb_settings     = get_option( AISite_Search_Chatbot::OPTION_KEY, array() );
 $aiscb_cleanup_mode = is_array( $aiscb_settings ) && isset( $aiscb_settings['uninstall_cleanup_mode'] )
 	? sanitize_key( (string) $aiscb_settings['uninstall_cleanup_mode'] )
 	: 'retain';

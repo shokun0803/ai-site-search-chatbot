@@ -1,19 +1,44 @@
 <?php
+/**
+ * Chatbot display on the public site.
+ *
+ * @package AI_Site_Search_Chatbot
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Chatbot display on the public site.
+ */
 final class AISite_Search_Chatbot_Frontend {
+	/**
+	 * Whether the widget assets were already loaded.
+	 *
+	 * @var bool
+	 */
 	private static $assets_enqueued = false;
+
+	/**
+	 * Whether the floating widget was already output.
+	 *
+	 * @var bool
+	 */
 	private static $floating_widget_rendered = false;
 
+	/**
+	 * Registers the public hooks and the shortcode.
+	 */
 	public static function init(): void {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
 		add_shortcode( AISite_Search_Chatbot::SHORTCODE, array( __CLASS__, 'render_shortcode' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'render_floating_widget' ) );
 	}
 
+	/**
+	 * Registers the widget's styles and scripts.
+	 */
 	public static function register_assets(): void {
 		wp_register_style(
 			'aiscb-frontend',
@@ -34,6 +59,9 @@ final class AISite_Search_Chatbot_Frontend {
 	/**
 	 * Adds the file's modification time to the plugin version so browsers
 	 * fetch an edited asset instead of reusing a cached copy.
+	 *
+	 * @param string $relative_path Path of the file in the plugin.
+	 * @return string
 	 */
 	private static function asset_version( string $relative_path ): string {
 		$mtime = filemtime( plugin_dir_path( AISCB_FILE ) . $relative_path );
@@ -41,6 +69,12 @@ final class AISite_Search_Chatbot_Frontend {
 		return false === $mtime ? AISite_Search_Chatbot::VERSION : AISite_Search_Chatbot::VERSION . '.' . $mtime;
 	}
 
+	/**
+	 * Returns the widget for the shortcode.
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 * @return string
+	 */
 	public static function render_shortcode( $atts = array() ): string {
 		if ( ! self::should_render_shortcode() ) {
 			return '';
@@ -49,7 +83,7 @@ final class AISite_Search_Chatbot_Frontend {
 		self::enqueue_assets();
 		self::$floating_widget_rendered = true;
 
-		$settings = AISite_Search_Chatbot::get_settings();
+		$settings = AISCB_Settings::get_settings();
 
 		$atts = shortcode_atts(
 			array(
@@ -64,6 +98,9 @@ final class AISite_Search_Chatbot_Frontend {
 		return self::get_widget_markup( $atts );
 	}
 
+	/**
+	 * Outputs the floating widget in the footer.
+	 */
 	public static function render_floating_widget(): void {
 		if ( is_admin() || self::$floating_widget_rendered || ! self::should_render_automatic_widget() ) {
 			return;
@@ -76,13 +113,16 @@ final class AISite_Search_Chatbot_Frontend {
 			array(
 				'title'    => __( 'Ask about this site', 'ai-site-search-chatbot' ),
 				'greeting' => __( 'Hi, ask me about this site and I will search the content for you.', 'ai-site-search-chatbot' ),
-				'theme'    => AISite_Search_Chatbot::get_settings()['widget_theme'],
+				'theme'    => AISCB_Settings::get_settings()['widget_theme'],
 			)
 		);
 
 		echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_widget_markup() escapes every dynamic value internally.
 	}
 
+	/**
+	 * Loads the widget's styles and scripts once.
+	 */
 	private static function enqueue_assets(): void {
 		if ( self::$assets_enqueued ) {
 			return;
@@ -94,8 +134,13 @@ final class AISite_Search_Chatbot_Frontend {
 		wp_enqueue_script( 'aiscb-frontend' );
 	}
 
+	/**
+	 * Whether the settings allow the shortcode and block.
+	 *
+	 * @return bool
+	 */
 	private static function should_render_shortcode(): bool {
-		$settings = AISite_Search_Chatbot::get_settings();
+		$settings = AISCB_Settings::get_settings();
 
 		if ( empty( $settings['widget_enabled'] ) ) {
 			return false;
@@ -104,8 +149,13 @@ final class AISite_Search_Chatbot_Frontend {
 		return 'shortcode' === (string) $settings['widget_display_mode'];
 	}
 
+	/**
+	 * Whether the settings show the floating widget on the current page.
+	 *
+	 * @return bool
+	 */
 	private static function should_render_automatic_widget(): bool {
-		$settings = AISite_Search_Chatbot::get_settings();
+		$settings = AISCB_Settings::get_settings();
 
 		if ( empty( $settings['widget_enabled'] ) ) {
 			return false;
@@ -124,9 +174,15 @@ final class AISite_Search_Chatbot_Frontend {
 		return false;
 	}
 
+	/**
+	 * Builds the widget's HTML.
+	 *
+	 * @param array $args Arguments that replace the defaults.
+	 * @return string
+	 */
 	private static function get_widget_markup( array $args ): string {
-		$themes = AISite_Search_Chatbot::get_widget_themes();
-		$theme = isset( $args['theme'] ) ? sanitize_key( (string) $args['theme'] ) : 'business';
+		$themes = AISCB_Settings::get_widget_themes();
+		$theme  = isset( $args['theme'] ) ? sanitize_key( (string) $args['theme'] ) : 'business';
 
 		if ( ! isset( $themes[ $theme ] ) ) {
 			$theme = 'business';
@@ -143,7 +199,7 @@ final class AISite_Search_Chatbot_Frontend {
 			data-greeting="<?php echo esc_attr( (string) $args['greeting'] ); ?>"
 			data-thinking-label="<?php echo esc_attr__( 'Thinking...', 'ai-site-search-chatbot' ); ?>"
 			data-source-label="<?php echo esc_attr__( 'Sources', 'ai-site-search-chatbot' ); ?>"
-			data-history-limit="<?php echo esc_attr( (string) AISite_Search_Chatbot::get_conversation_history_limit() ); ?>"
+			data-history-limit="<?php echo esc_attr( (string) AISCB_Settings::get_conversation_history_limit() ); ?>"
 			data-error-label="<?php echo esc_attr__( 'The chatbot is temporarily unavailable. Please try again later.', 'ai-site-search-chatbot' ); ?>"
 		>
 			<button type="button" class="aiscb-widget__launcher" aria-label="<?php echo esc_attr__( 'Open chat', 'ai-site-search-chatbot' ); ?>" aria-expanded="false" aria-controls="<?php echo esc_attr( $panel_id ); ?>">

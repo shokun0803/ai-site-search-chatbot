@@ -1,13 +1,35 @@
 <?php
+/**
+ * Admin screens.
+ *
+ * @package AI_Site_Search_Chatbot
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Admin screens.
+ */
 final class AISite_Search_Chatbot_Admin {
+	/**
+	 * Hook suffix of the settings page.
+	 *
+	 * @var string
+	 */
 	private static $settings_page_hook = '';
+
+	/**
+	 * Hook suffix of the knowledge base page.
+	 *
+	 * @var string
+	 */
 	private static $knowledge_page_hook = '';
 
+	/**
+	 * Registers the admin hooks.
+	 */
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_admin_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_content' ) );
@@ -34,6 +56,9 @@ final class AISite_Search_Chatbot_Admin {
 		);
 	}
 
+	/**
+	 * Adds the settings and knowledge base pages to the admin menu.
+	 */
 	public static function register_admin_menu(): void {
 		self::$settings_page_hook = (string) add_options_page(
 			__( 'AI Site Search Chatbot', 'ai-site-search-chatbot' ),
@@ -53,6 +78,11 @@ final class AISite_Search_Chatbot_Admin {
 		);
 	}
 
+	/**
+	 * Loads the admin styles and scripts on the plugin's pages.
+	 *
+	 * @param string $hook_suffix Current admin page.
+	 */
 	public static function enqueue_assets( string $hook_suffix ): void {
 		if ( self::$settings_page_hook !== $hook_suffix && self::$knowledge_page_hook !== $hook_suffix ) {
 			return;
@@ -89,115 +119,118 @@ final class AISite_Search_Chatbot_Admin {
 			'aiscb-admin',
 			'AISCBAdmin',
 			array(
-				'providers'        => AISite_Search_Chatbot::get_providers_config(),
-				'knowledgeStatuses' => array(
+				'providers'                        => AISCB_Settings::get_providers_config(),
+				'knowledgeStatuses'                => array(
 					'draft'    => __( 'Draft', 'ai-site-search-chatbot' ),
 					'approved' => __( 'Approved', 'ai-site-search-chatbot' ),
 					'archived' => __( 'Archived', 'ai-site-search-chatbot' ),
 				),
-				'knowledgeBaseMatchModes' => AISite_Search_Chatbot::get_knowledge_base_match_modes(),
-				'uninstallCleanupModes' => AISite_Search_Chatbot::get_uninstall_cleanup_modes(),
-				'connectorStatus' => AISite_Search_Chatbot::get_connector_status(),
-				'connectorsPageUrl' => admin_url( 'options-connectors.php' ),
-				'pluginInstallUrl' => admin_url( 'plugin-install.php' ),
-				'validateEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/validate' ),
-				'testChatEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/test-chat' ),
-				'knowledgeBaseEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base' ),
-				'knowledgeBaseExportEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base/export' ),
+				'knowledgeBaseMatchModes'          => AISCB_Settings::get_knowledge_base_match_modes(),
+				'uninstallCleanupModes'            => AISCB_Settings::get_uninstall_cleanup_modes(),
+				'connectorStatus'                  => AISCB_Settings::get_connector_status(),
+				'connectorsPageUrl'                => admin_url( 'options-connectors.php' ),
+				'pluginInstallUrl'                 => admin_url( 'plugin-install.php' ),
+				'validateEndpoint'                 => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/validate' ),
+				'testChatEndpoint'                 => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/test-chat' ),
+				'knowledgeBaseEndpoint'            => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base' ),
+				'knowledgeBaseExportEndpoint'      => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base/export' ),
 				'knowledgeBaseSourcePostsEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base/source-posts' ),
-				'knowledgeBaseImportEndpoint' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base/import' ),
-				'knowledgeBasePageUrl' => admin_url( 'options-general.php?page=ai-site-search-chatbot&tab=knowledge-base' ),
-				'chatLogRetryEndpointBase' => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/chat-logs' ),
-				'knowledgeFullAccess' => current_user_can( 'manage_options' ),
-				'knowledgeDateReviewHint' => AISite_Search_Chatbot::KNOWLEDGE_DATE_REVIEW_HINT,
-				'restNonce'        => wp_create_nonce( 'wp_rest' ),
-				'optionKey'        => AISite_Search_Chatbot::OPTION_KEY,
-				'i18n'             => array(
-					'noteTitle'                => __( 'Note:', 'ai-site-search-chatbot' ),
-					'modelExample'             => __( 'Enter the exact model ID. Example:', 'ai-site-search-chatbot' ),
-					'modelReference'           => __( 'Model ID reference:', 'ai-site-search-chatbot' ),
-					'assistantReply'           => __( 'Assistant Reply', 'ai-site-search-chatbot' ),
-					'referencedSources'        => __( 'Referenced Sources', 'ai-site-search-chatbot' ),
-					'validationMissing'        => __( 'Enter a model ID before running validation.', 'ai-site-search-chatbot' ),
-					'validationRunning'        => __( 'Validating connection...', 'ai-site-search-chatbot' ),
-					'validationSuccess'        => __( 'Validation succeeded.', 'ai-site-search-chatbot' ),
-					'validationFailed'         => __( 'Validation failed.', 'ai-site-search-chatbot' ),
-					'validationRequestFail'    => __( 'Validation request failed. Please try again.', 'ai-site-search-chatbot' ),
-					'adminTestMissingModel'    => __( 'Enter a model ID before running the admin chat test.', 'ai-site-search-chatbot' ),
-					'adminTestMissingText'     => __( 'Enter a test question before running the admin chat test.', 'ai-site-search-chatbot' ),
-					'adminTestRunning'         => __( 'Running admin chat test...', 'ai-site-search-chatbot' ),
-					'adminTestSuccess'         => __( 'Admin chat test succeeded.', 'ai-site-search-chatbot' ),
-					'adminTestFailed'          => __( 'The admin chat test failed.', 'ai-site-search-chatbot' ),
-					'adminTestRequestFail'     => __( 'The admin chat test request failed. Please try again.', 'ai-site-search-chatbot' ),
-					'connectorConnected'       => __( 'Connected via Settings > Connectors.', 'ai-site-search-chatbot' ),
-					'connectorNotConnected'    => __( 'Not connected yet.', 'ai-site-search-chatbot' ),
-					'connectorPluginMissing'   => __( 'The official AI provider plugin for this provider is not installed or active.', 'ai-site-search-chatbot' ),
-					'connectorManageLink'      => __( 'Manage connections in Settings > Connectors', 'ai-site-search-chatbot' ),
-					'connectorInstallLink'     => __( 'Install the provider plugin', 'ai-site-search-chatbot' ),
-					'knowledgeLoadFailed'      => __( 'The saved knowledge list could not be loaded.', 'ai-site-search-chatbot' ),
-					'knowledgeSaveFailed'      => __( 'The knowledge entry could not be saved.', 'ai-site-search-chatbot' ),
-					'knowledgeDeleteFailed'    => __( 'The knowledge entry could not be deleted.', 'ai-site-search-chatbot' ),
-					'knowledgeImportFailed'    => __( 'The CSV import could not be completed.', 'ai-site-search-chatbot' ),
-					'knowledgeExportFailed'    => __( 'The CSV export could not be generated.', 'ai-site-search-chatbot' ),
-					'knowledgeSaved'           => __( 'The knowledge entry was saved.', 'ai-site-search-chatbot' ),
-					'knowledgeDeleted'         => __( 'The knowledge entry was deleted.', 'ai-site-search-chatbot' ),
-					'knowledgeImported'        => __( 'The CSV import completed.', 'ai-site-search-chatbot' ),
-					'knowledgeConfirmDelete'   => __( 'Delete this saved knowledge entry?', 'ai-site-search-chatbot' ),
-					'knowledgeNewEntry'        => __( 'New entry', 'ai-site-search-chatbot' ),
-					'knowledgeEditEntry'       => __( 'Edit entry', 'ai-site-search-chatbot' ),
-					'knowledgeNoEntries'       => __( 'No saved knowledge entries yet.', 'ai-site-search-chatbot' ),
+				'knowledgeBaseImportEndpoint'      => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/knowledge-base/import' ),
+				'knowledgeBasePageUrl'             => admin_url( 'options-general.php?page=ai-site-search-chatbot&tab=knowledge-base' ),
+				'chatLogRetryEndpointBase'         => rest_url( AISite_Search_Chatbot::REST_NAMESPACE . '/chat-logs' ),
+				'knowledgeFullAccess'              => current_user_can( 'manage_options' ),
+				'knowledgeDateReviewHint'          => AISite_Search_Chatbot::KNOWLEDGE_DATE_REVIEW_HINT,
+				'restNonce'                        => wp_create_nonce( 'wp_rest' ),
+				'optionKey'                        => AISite_Search_Chatbot::OPTION_KEY,
+				'i18n'                             => array(
+					'noteTitle'                  => __( 'Note:', 'ai-site-search-chatbot' ),
+					'modelExample'               => __( 'Enter the exact model ID. Example:', 'ai-site-search-chatbot' ),
+					'modelReference'             => __( 'Model ID reference:', 'ai-site-search-chatbot' ),
+					'assistantReply'             => __( 'Assistant Reply', 'ai-site-search-chatbot' ),
+					'referencedSources'          => __( 'Referenced Sources', 'ai-site-search-chatbot' ),
+					'validationMissing'          => __( 'Enter a model ID before running validation.', 'ai-site-search-chatbot' ),
+					'validationRunning'          => __( 'Validating connection...', 'ai-site-search-chatbot' ),
+					'validationSuccess'          => __( 'Validation succeeded.', 'ai-site-search-chatbot' ),
+					'validationFailed'           => __( 'Validation failed.', 'ai-site-search-chatbot' ),
+					'validationRequestFail'      => __( 'Validation request failed. Please try again.', 'ai-site-search-chatbot' ),
+					'adminTestMissingModel'      => __( 'Enter a model ID before running the admin chat test.', 'ai-site-search-chatbot' ),
+					'adminTestMissingText'       => __( 'Enter a test question before running the admin chat test.', 'ai-site-search-chatbot' ),
+					'adminTestRunning'           => __( 'Running admin chat test...', 'ai-site-search-chatbot' ),
+					'adminTestSuccess'           => __( 'Admin chat test succeeded.', 'ai-site-search-chatbot' ),
+					'adminTestFailed'            => __( 'The admin chat test failed.', 'ai-site-search-chatbot' ),
+					'adminTestRequestFail'       => __( 'The admin chat test request failed. Please try again.', 'ai-site-search-chatbot' ),
+					'connectorConnected'         => __( 'Connected via Settings > Connectors.', 'ai-site-search-chatbot' ),
+					'connectorNotConnected'      => __( 'Not connected yet.', 'ai-site-search-chatbot' ),
+					'connectorPluginMissing'     => __( 'The official AI provider plugin for this provider is not installed or active.', 'ai-site-search-chatbot' ),
+					'connectorManageLink'        => __( 'Manage connections in Settings > Connectors', 'ai-site-search-chatbot' ),
+					'connectorInstallLink'       => __( 'Install the provider plugin', 'ai-site-search-chatbot' ),
+					'knowledgeLoadFailed'        => __( 'The saved knowledge list could not be loaded.', 'ai-site-search-chatbot' ),
+					'knowledgeSaveFailed'        => __( 'The knowledge entry could not be saved.', 'ai-site-search-chatbot' ),
+					'knowledgeDeleteFailed'      => __( 'The knowledge entry could not be deleted.', 'ai-site-search-chatbot' ),
+					'knowledgeImportFailed'      => __( 'The CSV import could not be completed.', 'ai-site-search-chatbot' ),
+					'knowledgeExportFailed'      => __( 'The CSV export could not be generated.', 'ai-site-search-chatbot' ),
+					'knowledgeSaved'             => __( 'The knowledge entry was saved.', 'ai-site-search-chatbot' ),
+					'knowledgeDeleted'           => __( 'The knowledge entry was deleted.', 'ai-site-search-chatbot' ),
+					'knowledgeImported'          => __( 'The CSV import completed.', 'ai-site-search-chatbot' ),
+					'knowledgeConfirmDelete'     => __( 'Delete this saved knowledge entry?', 'ai-site-search-chatbot' ),
+					'knowledgeNewEntry'          => __( 'New entry', 'ai-site-search-chatbot' ),
+					'knowledgeEditEntry'         => __( 'Edit entry', 'ai-site-search-chatbot' ),
+					'knowledgeNoEntries'         => __( 'No saved knowledge entries yet.', 'ai-site-search-chatbot' ),
 					/* translators: %d: number of saved knowledge entries. */
-					'knowledgeTotal'           => __( '%d entries', 'ai-site-search-chatbot' ),
+					'knowledgeTotal'             => __( '%d entries', 'ai-site-search-chatbot' ),
 					/* translators: 1: current page number, 2: total number of pages. */
-					'knowledgePageStatus'      => __( 'Page %1$d of %2$d', 'ai-site-search-chatbot' ),
-					'knowledgeImportMissing'   => __( 'Choose a CSV file before importing.', 'ai-site-search-chatbot' ),
+					'knowledgePageStatus'        => __( 'Page %1$d of %2$d', 'ai-site-search-chatbot' ),
+					'knowledgeImportMissing'     => __( 'Choose a CSV file before importing.', 'ai-site-search-chatbot' ),
 					'knowledgeSearchPlaceholder' => __( 'Search saved knowledge', 'ai-site-search-chatbot' ),
-					'knowledgeStatusAll'       => __( 'All statuses', 'ai-site-search-chatbot' ),
-					'knowledgeExport'          => __( 'Export CSV', 'ai-site-search-chatbot' ),
-					'knowledgeImport'          => __( 'Import CSV', 'ai-site-search-chatbot' ),
-					'knowledgeRefresh'         => __( 'Refresh', 'ai-site-search-chatbot' ),
-					'knowledgeCreate'          => __( 'Create entry', 'ai-site-search-chatbot' ),
-					'knowledgeSave'            => __( 'Save entry', 'ai-site-search-chatbot' ),
-					'knowledgeCancel'          => __( 'Cancel', 'ai-site-search-chatbot' ),
-					'knowledgeQuestion'        => __( 'Generalized question', 'ai-site-search-chatbot' ),
-					'knowledgeAnswer'          => __( 'Generalized answer', 'ai-site-search-chatbot' ),
-					'knowledgeStatus'          => __( 'Status', 'ai-site-search-chatbot' ),
-					'knowledgeSources'         => __( 'Source post IDs', 'ai-site-search-chatbot' ),
-					'sourcePostNotFound'       => __( 'Post not found (deleted or invalid ID)', 'ai-site-search-chatbot' ),
-					'sourcePostRestricted'     => __( 'You do not have permission to view this post', 'ai-site-search-chatbot' ),
-					'sourcePostLoading'        => __( 'Loading post titles…', 'ai-site-search-chatbot' ),
-					'sourcePostLoadFailed'     => __( 'The source post details could not be loaded.', 'ai-site-search-chatbot' ),
-					'sourcePostPreview'        => __( 'Click to preview', 'ai-site-search-chatbot' ),
-					'sourcePostView'           => __( 'View in new tab', 'ai-site-search-chatbot' ),
-					'sourcePostEdit'           => __( 'Edit in new tab', 'ai-site-search-chatbot' ),
-					'sourcePostNoContent'      => __( 'This post has no text content.', 'ai-site-search-chatbot' ),
-					'sourcePostPublished'      => __( 'Published:', 'ai-site-search-chatbot' ),
-					'sourcePostModified'       => __( 'Modified:', 'ai-site-search-chatbot' ),
-					'sourcePostNotPublished'   => __( 'Not publicly available, so it is not used as a chat source or for reusing this entry.', 'ai-site-search-chatbot' ),
-					'sourcePostProtected'      => __( 'Password protected', 'ai-site-search-chatbot' ),
-					'knowledgeDateReview'      => __( 'Check dates', 'ai-site-search-chatbot' ),
-					'knowledgeDateReviewNote'  => __( 'This answer may contain dates or time-limited information. Check that it will stay valid before approving.', 'ai-site-search-chatbot' ),
-					'sourcePostUntitled'       => __( '(no title)', 'ai-site-search-chatbot' ),
-					'knowledgeMatchingHint'    => __( 'Matching hint', 'ai-site-search-chatbot' ),
-					'knowledgeConfidence'      => __( 'Confidence note', 'ai-site-search-chatbot' ),
-					'knowledgeAdminNotes'      => __( 'Admin notes', 'ai-site-search-chatbot' ),
-					'knowledgePIIFlag'         => __( 'Needs privacy review', 'ai-site-search-chatbot' ),
-					'knowledgeUpdatedAt'       => __( 'Updated', 'ai-site-search-chatbot' ),
-					'knowledgeActions'         => __( 'Actions', 'ai-site-search-chatbot' ),
-					'knowledgeEdit'            => __( 'Edit', 'ai-site-search-chatbot' ),
-					'knowledgeDelete'          => __( 'Delete', 'ai-site-search-chatbot' ),
-					'knowledgeApplyStatus'     => __( 'Apply status', 'ai-site-search-chatbot' ),
-					'knowledgeStatusUpdated'   => __( 'The knowledge status was updated.', 'ai-site-search-chatbot' ),
-					'logRetry'                 => __( 'Retry', 'ai-site-search-chatbot' ),
-					'logRetrying'              => __( 'Retrying...', 'ai-site-search-chatbot' ),
-					'logRetrySuccess'          => __( 'The question was retried and this log entry was updated.', 'ai-site-search-chatbot' ),
-					'logRetryFailed'           => __( 'The retry could not be completed.', 'ai-site-search-chatbot' ),
-					'logRetryRequestFail'      => __( 'The retry request failed. Please try again.', 'ai-site-search-chatbot' ),
+					'knowledgeStatusAll'         => __( 'All statuses', 'ai-site-search-chatbot' ),
+					'knowledgeExport'            => __( 'Export CSV', 'ai-site-search-chatbot' ),
+					'knowledgeImport'            => __( 'Import CSV', 'ai-site-search-chatbot' ),
+					'knowledgeRefresh'           => __( 'Refresh', 'ai-site-search-chatbot' ),
+					'knowledgeCreate'            => __( 'Create entry', 'ai-site-search-chatbot' ),
+					'knowledgeSave'              => __( 'Save entry', 'ai-site-search-chatbot' ),
+					'knowledgeCancel'            => __( 'Cancel', 'ai-site-search-chatbot' ),
+					'knowledgeQuestion'          => __( 'Generalized question', 'ai-site-search-chatbot' ),
+					'knowledgeAnswer'            => __( 'Generalized answer', 'ai-site-search-chatbot' ),
+					'knowledgeStatus'            => __( 'Status', 'ai-site-search-chatbot' ),
+					'knowledgeSources'           => __( 'Source post IDs', 'ai-site-search-chatbot' ),
+					'sourcePostNotFound'         => __( 'Post not found (deleted or invalid ID)', 'ai-site-search-chatbot' ),
+					'sourcePostRestricted'       => __( 'You do not have permission to view this post', 'ai-site-search-chatbot' ),
+					'sourcePostLoading'          => __( 'Loading post titles…', 'ai-site-search-chatbot' ),
+					'sourcePostLoadFailed'       => __( 'The source post details could not be loaded.', 'ai-site-search-chatbot' ),
+					'sourcePostPreview'          => __( 'Click to preview', 'ai-site-search-chatbot' ),
+					'sourcePostView'             => __( 'View in new tab', 'ai-site-search-chatbot' ),
+					'sourcePostEdit'             => __( 'Edit in new tab', 'ai-site-search-chatbot' ),
+					'sourcePostNoContent'        => __( 'This post has no text content.', 'ai-site-search-chatbot' ),
+					'sourcePostPublished'        => __( 'Published:', 'ai-site-search-chatbot' ),
+					'sourcePostModified'         => __( 'Modified:', 'ai-site-search-chatbot' ),
+					'sourcePostNotPublished'     => __( 'Not publicly available, so it is not used as a chat source or for reusing this entry.', 'ai-site-search-chatbot' ),
+					'sourcePostProtected'        => __( 'Password protected', 'ai-site-search-chatbot' ),
+					'knowledgeDateReview'        => __( 'Check dates', 'ai-site-search-chatbot' ),
+					'knowledgeDateReviewNote'    => __( 'This answer may contain dates or time-limited information. Check that it will stay valid before approving.', 'ai-site-search-chatbot' ),
+					'sourcePostUntitled'         => __( '(no title)', 'ai-site-search-chatbot' ),
+					'knowledgeMatchingHint'      => __( 'Matching hint', 'ai-site-search-chatbot' ),
+					'knowledgeConfidence'        => __( 'Confidence note', 'ai-site-search-chatbot' ),
+					'knowledgeAdminNotes'        => __( 'Admin notes', 'ai-site-search-chatbot' ),
+					'knowledgePIIFlag'           => __( 'Needs privacy review', 'ai-site-search-chatbot' ),
+					'knowledgeUpdatedAt'         => __( 'Updated', 'ai-site-search-chatbot' ),
+					'knowledgeActions'           => __( 'Actions', 'ai-site-search-chatbot' ),
+					'knowledgeEdit'              => __( 'Edit', 'ai-site-search-chatbot' ),
+					'knowledgeDelete'            => __( 'Delete', 'ai-site-search-chatbot' ),
+					'knowledgeApplyStatus'       => __( 'Apply status', 'ai-site-search-chatbot' ),
+					'knowledgeStatusUpdated'     => __( 'The knowledge status was updated.', 'ai-site-search-chatbot' ),
+					'logRetry'                   => __( 'Retry', 'ai-site-search-chatbot' ),
+					'logRetrying'                => __( 'Retrying...', 'ai-site-search-chatbot' ),
+					'logRetrySuccess'            => __( 'The question was retried and this log entry was updated.', 'ai-site-search-chatbot' ),
+					'logRetryFailed'             => __( 'The retry could not be completed.', 'ai-site-search-chatbot' ),
+					'logRetryRequestFail'        => __( 'The retry request failed. Please try again.', 'ai-site-search-chatbot' ),
 				),
 			)
 		);
 	}
 
+	/**
+	 * Outputs the settings page.
+	 */
 	public static function render_settings_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -205,14 +238,14 @@ final class AISite_Search_Chatbot_Admin {
 
 		$current_tab = self::get_current_tab();
 
-		$settings = AISite_Search_Chatbot::get_settings();
-		$chat_logs = AISite_Search_Chatbot::get_chat_logs();
-		$providers = AISite_Search_Chatbot::get_providers_config();
-		$widget_themes = AISite_Search_Chatbot::get_widget_themes();
-		$widget_display_modes = AISite_Search_Chatbot::get_widget_display_modes();
-		$knowledge_match_modes = AISite_Search_Chatbot::get_knowledge_base_match_modes();
-		$uninstall_cleanup_modes = AISite_Search_Chatbot::get_uninstall_cleanup_modes();
-		$usage_overview = 'logs' === $current_tab ? AISite_Search_Chatbot::get_usage_metrics_overview() : array();
+		$settings                = AISCB_Settings::get_settings();
+		$chat_logs               = AISCB_Chat_Log::get_chat_logs();
+		$providers               = AISCB_Settings::get_providers_config();
+		$widget_themes           = AISCB_Settings::get_widget_themes();
+		$widget_display_modes    = AISCB_Settings::get_widget_display_modes();
+		$knowledge_match_modes   = AISCB_Settings::get_knowledge_base_match_modes();
+		$uninstall_cleanup_modes = AISCB_Settings::get_uninstall_cleanup_modes();
+		$usage_overview          = 'logs' === $current_tab ? AISCB_Usage_Metrics::get_usage_metrics_overview() : array();
 		?>
 		<div class="wrap aiscb-admin">
 			<h1><?php echo esc_html( __( 'AI Site Search Chatbot', 'ai-site-search-chatbot' ) ); ?></h1>
@@ -252,7 +285,7 @@ final class AISite_Search_Chatbot_Admin {
 					<div id="aiscb-provider-info-content"></div>
 				</div>
 
-				<?php $connector_status = AISite_Search_Chatbot::get_connector_status(); ?>
+				<?php $connector_status = AISCB_Settings::get_connector_status(); ?>
 				<div class="aiscb-connector-status" id="aiscb-connector-status">
 					<h2 class="aiscb-section-title"><?php echo esc_html( __( 'Connection Status', 'ai-site-search-chatbot' ) ); ?></h2>
 					<p class="description"><?php echo esc_html( __( 'AI provider connections (API keys) are managed centrally in Settings > Connectors, shared by every compatible plugin. This screen only controls which connected provider and model this chatbot uses.', 'ai-site-search-chatbot' ) ); ?></p>
@@ -305,13 +338,13 @@ final class AISite_Search_Chatbot_Admin {
 					<tr>
 						<th scope="row"><label for="aiscb_system_prompt"><?php echo esc_html( __( 'System Prompt', 'ai-site-search-chatbot' ) ); ?></label></th>
 						<td>
-							<?php $is_custom_system_prompt = '' !== AISite_Search_Chatbot::get_custom_system_prompt(); ?>
-							<?php if ( AISite_Search_Chatbot::should_notify_system_prompt_update() ) : ?>
+							<?php $is_custom_system_prompt = '' !== AISCB_Settings::get_custom_system_prompt(); ?>
+							<?php if ( AISCB_Settings::should_notify_system_prompt_update() ) : ?>
 								<div class="notice notice-info inline aiscb-system-prompt-update">
 									<p><?php echo esc_html( __( 'The default system prompt was improved in a plugin update. Your customized prompt has been kept unchanged. Review the new default below and choose whether to switch to it.', 'ai-site-search-chatbot' ) ); ?></p>
 									<details>
 										<summary><?php echo esc_html( __( 'Show the new default prompt', 'ai-site-search-chatbot' ) ); ?></summary>
-										<p class="aiscb-system-prompt-default"><?php echo esc_html( AISite_Search_Chatbot::get_default_system_prompt() ); ?></p>
+										<p class="aiscb-system-prompt-default"><?php echo esc_html( AISCB_Settings::get_default_system_prompt() ); ?></p>
 									</details>
 									<p>
 										<button type="button" class="button button-primary aiscb-system-prompt-action" data-action="system_prompt_reset"><?php echo esc_html( __( 'Switch to the new default', 'ai-site-search-chatbot' ) ); ?></button>
@@ -344,7 +377,7 @@ final class AISite_Search_Chatbot_Admin {
 						<td>
 							<textarea class="large-text code" rows="4" id="aiscb_search_meta_keys" name="<?php echo esc_attr( AISite_Search_Chatbot::OPTION_KEY ); ?>[search_meta_keys]"><?php echo esc_textarea( implode( "\n", (array) $settings['search_meta_keys'] ) ); ?></textarea>
 							<p class="description"><?php echo esc_html( __( 'Custom field keys whose values are searched and passed to the AI, one per line. End a key with * to match every key with that prefix (for example product_*). Values are visible to every visitor through chatbot answers, so list only fields that hold public information such as product names, prices, or descriptions.', 'ai-site-search-chatbot' ) ); ?></p>
-							<?php $detected_meta_keys = AISite_Search_Chatbot::get_detected_meta_keys(); ?>
+							<?php $detected_meta_keys = AISCB_Settings::get_detected_meta_keys(); ?>
 							<?php if ( ! empty( $detected_meta_keys ) ) : ?>
 								<details class="aiscb-detected-meta-keys">
 									<summary><?php echo esc_html( __( 'Custom field keys used on this site', 'ai-site-search-chatbot' ) ); ?></summary>
@@ -360,7 +393,7 @@ final class AISite_Search_Chatbot_Admin {
 					<tr>
 						<th scope="row"><label for="aiscb_conversation_history_messages"><?php echo esc_html( __( 'Conversation History', 'ai-site-search-chatbot' ) ); ?></label></th>
 						<td>
-							<input type="number" min="<?php echo esc_attr( (string) AISite_Search_Chatbot::CONVERSATION_HISTORY_MIN ); ?>" max="<?php echo esc_attr( (string) AISite_Search_Chatbot::CONVERSATION_HISTORY_MAX ); ?>" id="aiscb_conversation_history_messages" name="<?php echo esc_attr( AISite_Search_Chatbot::OPTION_KEY ); ?>[conversation_history_messages]" value="<?php echo esc_attr( (string) AISite_Search_Chatbot::clamp_conversation_history_messages( (int) $settings['conversation_history_messages'] ) ); ?>" />
+							<input type="number" min="<?php echo esc_attr( (string) AISite_Search_Chatbot::CONVERSATION_HISTORY_MIN ); ?>" max="<?php echo esc_attr( (string) AISite_Search_Chatbot::CONVERSATION_HISTORY_MAX ); ?>" id="aiscb_conversation_history_messages" name="<?php echo esc_attr( AISite_Search_Chatbot::OPTION_KEY ); ?>[conversation_history_messages]" value="<?php echo esc_attr( (string) AISCB_Settings::clamp_conversation_history_messages( (int) $settings['conversation_history_messages'] ) ); ?>" />
 							<p class="description"><?php echo esc_html( sprintf( /* translators: 1: minimum number of messages, 2: maximum number of messages. */ __( 'Number of earlier chat messages sent to the AI so follow-up questions keep their context. A visitor question and an assistant answer each count as one message, so 4 covers the last two exchanges. Allowed range: %1$d to %2$d. Each message can add up to about 650 input tokens to a follow-up question because it is sent to both the search and the answer requests, so higher values cost more.', 'ai-site-search-chatbot' ), AISite_Search_Chatbot::CONVERSATION_HISTORY_MIN, AISite_Search_Chatbot::CONVERSATION_HISTORY_MAX ) ); ?></p>
 						</td>
 					</tr>
@@ -523,12 +556,15 @@ final class AISite_Search_Chatbot_Admin {
 				</div>
 				<?php submit_button(); ?>
 			</form>
-			<?php self::render_knowledge_editor_access_panel(); ?>
+				<?php self::render_knowledge_editor_access_panel(); ?>
 			<?php endif; ?>
 		</div>
 		<?php
 	}
 
+	/**
+	 * Outputs the page for users who may only edit the knowledge base.
+	 */
 	public static function render_knowledge_only_page(): void {
 		if ( ! AISite_Search_Chatbot::is_knowledge_editor_or_admin() ) {
 			return;
@@ -541,8 +577,16 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the form that chooses who may edit the knowledge base.
+	 */
 	private static function render_knowledge_editor_access_panel(): void {
-		$users = get_users( array( 'orderby' => 'display_name', 'order' => 'ASC' ) );
+		$users = get_users(
+			array(
+				'orderby' => 'display_name',
+				'order'   => 'ASC',
+			)
+		);
 		?>
 		<div class="aiscb-inline-callout">
 			<strong><?php echo esc_html( __( 'Knowledge Base Editors', 'ai-site-search-chatbot' ) ); ?></strong>
@@ -574,6 +618,9 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Saves who may edit the knowledge base.
+	 */
 	public static function handle_update_knowledge_editors_action(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'ai-site-search-chatbot' ) );
@@ -590,7 +637,7 @@ final class AISite_Search_Chatbot_Admin {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page' => 'ai-site-search-chatbot',
+					'page'         => 'ai-site-search-chatbot',
 					'aiscb_notice' => 'knowledge-editors-updated',
 				),
 				admin_url( 'options-general.php' )
@@ -599,6 +646,11 @@ final class AISite_Search_Chatbot_Admin {
 		exit;
 	}
 
+	/**
+	 * Returns the selected tab.
+	 *
+	 * @return string
+	 */
 	private static function get_current_tab(): string {
 		// Read-only display selector, not a state-changing action; no nonce needed.
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'logs'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -606,10 +658,15 @@ final class AISite_Search_Chatbot_Admin {
 		return in_array( $tab, array( 'logs', 'settings', 'knowledge-base' ), true ) ? $tab : 'logs';
 	}
 
+	/**
+	 * Outputs the tabs.
+	 *
+	 * @param string $current_tab Selected tab.
+	 */
 	private static function render_page_tabs( string $current_tab ): void {
 		$tabs = array(
-			'logs' => __( 'Logs', 'ai-site-search-chatbot' ),
-			'settings' => __( 'Settings', 'ai-site-search-chatbot' ),
+			'logs'           => __( 'Logs', 'ai-site-search-chatbot' ),
+			'settings'       => __( 'Settings', 'ai-site-search-chatbot' ),
 			'knowledge-base' => __( 'Saved Knowledge Base', 'ai-site-search-chatbot' ),
 		);
 		?>
@@ -622,6 +679,9 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Deletes the chat log or usage totals on request.
+	 */
 	public static function handle_delete_data_action(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'ai-site-search-chatbot' ) );
@@ -629,21 +689,21 @@ final class AISite_Search_Chatbot_Admin {
 
 		check_admin_referer( 'aiscb_delete_data' );
 
-		$scope = isset( $_POST['delete_scope'] ) ? sanitize_key( wp_unslash( (string) $_POST['delete_scope'] ) ) : '';
+		$scope  = isset( $_POST['delete_scope'] ) ? sanitize_key( wp_unslash( (string) $_POST['delete_scope'] ) ) : '';
 		$notice = 'delete-failed';
 
 		switch ( $scope ) {
 			case 'logs':
-				AISite_Search_Chatbot::delete_chat_logs();
+				AISCB_Chat_Log::delete_chat_logs();
 				$notice = 'logs-deleted';
 				break;
 			case 'usage':
-				AISite_Search_Chatbot::delete_usage_metrics_data();
+				AISCB_Usage_Metrics::delete_usage_metrics_data();
 				$notice = 'usage-deleted';
 				break;
 			case 'all':
-				AISite_Search_Chatbot::delete_chat_logs();
-				AISite_Search_Chatbot::delete_usage_metrics_data();
+				AISCB_Chat_Log::delete_chat_logs();
+				AISCB_Usage_Metrics::delete_usage_metrics_data();
 				$notice = 'logs-usage-deleted';
 				break;
 		}
@@ -651,7 +711,7 @@ final class AISite_Search_Chatbot_Admin {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page' => 'ai-site-search-chatbot',
+					'page'         => 'ai-site-search-chatbot',
 					'aiscb_notice' => $notice,
 				),
 				admin_url( 'options-general.php' )
@@ -660,6 +720,9 @@ final class AISite_Search_Chatbot_Admin {
 		exit;
 	}
 
+	/**
+	 * Clears the cache on request.
+	 */
 	public static function handle_clear_cache_action(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'ai-site-search-chatbot' ) );
@@ -671,7 +734,7 @@ final class AISite_Search_Chatbot_Admin {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page' => 'ai-site-search-chatbot',
+					'page'         => 'ai-site-search-chatbot',
 					'aiscb_notice' => 'cache-cleared',
 				),
 				admin_url( 'options-general.php' )
@@ -680,21 +743,27 @@ final class AISite_Search_Chatbot_Admin {
 		exit;
 	}
 
+	/**
+	 * Clears everything the plugin has cached.
+	 */
 	private static function clear_plugin_cache(): void {
 		if ( is_callable( array( 'AISite_Search_Chatbot', 'clear_plugin_transients' ) ) ) {
 			call_user_func( array( 'AISite_Search_Chatbot', 'clear_plugin_transients' ) );
 		}
 	}
 
+	/**
+	 * Outputs the result of the last action.
+	 */
 	private static function render_admin_notice(): void {
 		// Read-only display selector for which notice text to show; no state change, no nonce needed.
 		$notice_key = isset( $_GET['aiscb_notice'] ) ? sanitize_key( wp_unslash( (string) $_GET['aiscb_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$notices = array(
-			'cache-cleared' => array( 'success', __( 'Plugin caches were cleared.', 'ai-site-search-chatbot' ) ),
-			'logs-deleted' => array( 'success', __( 'Chat logs were deleted.', 'ai-site-search-chatbot' ) ),
-			'usage-deleted' => array( 'success', __( 'Usage totals were deleted.', 'ai-site-search-chatbot' ) ),
-			'logs-usage-deleted' => array( 'success', __( 'Chat logs and usage totals were deleted.', 'ai-site-search-chatbot' ) ),
-			'delete-failed' => array( 'error', __( 'The delete action could not be completed.', 'ai-site-search-chatbot' ) ),
+		$notices    = array(
+			'cache-cleared'             => array( 'success', __( 'Plugin caches were cleared.', 'ai-site-search-chatbot' ) ),
+			'logs-deleted'              => array( 'success', __( 'Chat logs were deleted.', 'ai-site-search-chatbot' ) ),
+			'usage-deleted'             => array( 'success', __( 'Usage totals were deleted.', 'ai-site-search-chatbot' ) ),
+			'logs-usage-deleted'        => array( 'success', __( 'Chat logs and usage totals were deleted.', 'ai-site-search-chatbot' ) ),
+			'delete-failed'             => array( 'error', __( 'The delete action could not be completed.', 'ai-site-search-chatbot' ) ),
 			'knowledge-editors-updated' => array( 'success', __( 'Knowledge base editor access was updated.', 'ai-site-search-chatbot' ) ),
 		);
 
@@ -725,6 +794,9 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the knowledge base list and form.
+	 */
 	private static function render_knowledge_base_panel(): void {
 		$full_access = current_user_can( 'manage_options' );
 		?>
@@ -849,6 +921,12 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the chat log.
+	 *
+	 * @param array $chat_logs      Chat log entries.
+	 * @param array $usage_overview Usage totals.
+	 */
 	private static function render_chat_logs_panel( array $chat_logs, array $usage_overview = array() ): void {
 		$status_map = self::get_chat_log_status_map();
 		?>
@@ -892,12 +970,12 @@ final class AISite_Search_Chatbot_Admin {
 						<tbody>
 							<?php foreach ( $chat_logs as $log ) : ?>
 								<?php
-								$status_key = isset( $log['status'] ) ? (string) $log['status'] : 'unknown';
-								$status = $status_map[ $status_key ] ?? $status_map['unknown'];
-								$timestamp = isset( $log['time'] ) ? absint( $log['time'] ) : 0;
-								$log_id = isset( $log['log_id'] ) ? (string) $log['log_id'] : '';
-								$is_retryable = '' !== $log_id && AISite_Search_Chatbot::is_chat_log_status_retryable( $status_key );
-								$retried_at = isset( $log['retried_at'] ) ? absint( $log['retried_at'] ) : 0;
+								$status_key   = isset( $log['status'] ) ? (string) $log['status'] : 'unknown';
+								$status       = $status_map[ $status_key ] ?? $status_map['unknown'];
+								$timestamp    = isset( $log['time'] ) ? absint( $log['time'] ) : 0;
+								$log_id       = isset( $log['log_id'] ) ? (string) $log['log_id'] : '';
+								$is_retryable = '' !== $log_id && AISCB_Chat_Log::is_chat_log_status_retryable( $status_key );
+								$retried_at   = isset( $log['retried_at'] ) ? absint( $log['retried_at'] ) : 0;
 								?>
 								<tr data-log-id="<?php echo esc_attr( $log_id ); ?>">
 									<td class="aiscb-log-table__status">
@@ -911,7 +989,7 @@ final class AISite_Search_Chatbot_Admin {
 									</td>
 									<td class="aiscb-log-table__time">
 										<div><?php echo esc_html( $timestamp ? wp_date( 'Y-m-d H:i:s', $timestamp ) : '-' ); ?></div>
-										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: masked visitor IP address. */ __( 'IP: %s', 'ai-site-search-chatbot' ), AISite_Search_Chatbot::mask_ip_address( isset( $log['ip'] ) ? (string) $log['ip'] : '' ) ) ); ?></div>
+										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: masked visitor IP address. */ __( 'IP: %s', 'ai-site-search-chatbot' ), AISCB_Chat_Log::mask_ip_address( isset( $log['ip'] ) ? (string) $log['ip'] : '' ) ) ); ?></div>
 										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %d: number of referenced search result sources. */ __( 'Sources: %d', 'ai-site-search-chatbot' ), isset( $log['source_count'] ) ? absint( $log['source_count'] ) : 0 ) ); ?></div>
 										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: search terms used for this chat request. */ __( 'Search Terms: %s', 'ai-site-search-chatbot' ), self::format_search_queries( isset( $log['search_queries'] ) && is_array( $log['search_queries'] ) ? $log['search_queries'] : array() ) ) ); ?></div>
 										<?php if ( ! empty( $log['knowledge_candidate_status'] ) ) : ?>
@@ -949,10 +1027,15 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the usage totals.
+	 *
+	 * @param array $usage_overview Usage totals.
+	 */
 	private static function render_usage_overview_panel( array $usage_overview ): void {
-		$today = isset( $usage_overview['today'] ) && is_array( $usage_overview['today'] ) ? $usage_overview['today'] : array();
-		$this_month = isset( $usage_overview['this_month'] ) && is_array( $usage_overview['this_month'] ) ? $usage_overview['this_month'] : array();
-		$daily = isset( $usage_overview['daily'] ) && is_array( $usage_overview['daily'] ) ? $usage_overview['daily'] : array();
+		$today           = isset( $usage_overview['today'] ) && is_array( $usage_overview['today'] ) ? $usage_overview['today'] : array();
+		$this_month      = isset( $usage_overview['this_month'] ) && is_array( $usage_overview['this_month'] ) ? $usage_overview['this_month'] : array();
+		$daily           = isset( $usage_overview['daily'] ) && is_array( $usage_overview['daily'] ) ? $usage_overview['daily'] : array();
 		$metrics_payload = wp_json_encode( $usage_overview );
 		?>
 		<div class="aiscb-usage-panel"<?php echo is_string( $metrics_payload ) ? ' data-metrics="' . esc_attr( $metrics_payload ) . '"' : ''; ?>>
@@ -1013,16 +1096,19 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the buttons that delete data.
+	 */
 	private static function render_delete_actions_panel(): void {
-		$actions = array(
-			'logs' => __( 'Delete Logs Only', 'ai-site-search-chatbot' ),
+		$actions      = array(
+			'logs'  => __( 'Delete Logs Only', 'ai-site-search-chatbot' ),
 			'usage' => __( 'Delete Usage Only', 'ai-site-search-chatbot' ),
-			'all' => __( 'Delete Logs and Usage', 'ai-site-search-chatbot' ),
+			'all'   => __( 'Delete Logs and Usage', 'ai-site-search-chatbot' ),
 		);
 		$descriptions = array(
-			'logs' => __( 'Remove the stored visitor chat history while keeping daily usage totals.', 'ai-site-search-chatbot' ),
+			'logs'  => __( 'Remove the stored visitor chat history while keeping daily usage totals.', 'ai-site-search-chatbot' ),
 			'usage' => __( 'Remove the daily usage totals while keeping detailed visitor chat logs.', 'ai-site-search-chatbot' ),
-			'all' => __( 'Remove both the visitor chat history and the aggregated usage totals.', 'ai-site-search-chatbot' ),
+			'all'   => __( 'Remove both the visitor chat history and the aggregated usage totals.', 'ai-site-search-chatbot' ),
 		);
 		?>
 		<div class="aiscb-danger-zone">
@@ -1049,6 +1135,11 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs a logged text, collapsed when it is long.
+	 *
+	 * @param string $text Text to process.
+	 */
 	private static function render_log_text_block( string $text ): void {
 		$text = trim( $text );
 
@@ -1073,17 +1164,22 @@ final class AISite_Search_Chatbot_Admin {
 		<?php
 	}
 
+	/**
+	 * Outputs the AI usage of a log entry.
+	 *
+	 * @param array $summary AI usage totals.
+	 */
 	private static function render_ai_usage_summary( array $summary ): void {
-		$total_requests = isset( $summary['total_requests'] ) ? absint( $summary['total_requests'] ) : 0;
-		$total_input_tokens = isset( $summary['total_input_tokens'] ) ? absint( $summary['total_input_tokens'] ) : 0;
-		$total_output_tokens = ( isset( $summary['total_output_tokens'] ) ? absint( $summary['total_output_tokens'] ) : 0 )
+		$total_requests              = isset( $summary['total_requests'] ) ? absint( $summary['total_requests'] ) : 0;
+		$total_input_tokens          = isset( $summary['total_input_tokens'] ) ? absint( $summary['total_input_tokens'] ) : 0;
+		$total_output_tokens         = ( isset( $summary['total_output_tokens'] ) ? absint( $summary['total_output_tokens'] ) : 0 )
 			+ ( isset( $summary['total_thinking_tokens'] ) ? absint( $summary['total_thinking_tokens'] ) : 0 );
-		$total_request_characters = isset( $summary['total_request_characters_in'] ) ? absint( $summary['total_request_characters_in'] ) : 0;
-		$total_response_characters = isset( $summary['total_response_characters_out'] ) ? absint( $summary['total_response_characters_out'] ) : 0;
-		$total_thinking_tokens = isset( $summary['total_thinking_tokens'] ) ? absint( $summary['total_thinking_tokens'] ) : 0;
+		$total_request_characters    = isset( $summary['total_request_characters_in'] ) ? absint( $summary['total_request_characters_in'] ) : 0;
+		$total_response_characters   = isset( $summary['total_response_characters_out'] ) ? absint( $summary['total_response_characters_out'] ) : 0;
+		$total_thinking_tokens       = isset( $summary['total_thinking_tokens'] ) ? absint( $summary['total_thinking_tokens'] ) : 0;
 		$total_cache_creation_tokens = isset( $summary['total_cache_creation_tokens'] ) ? absint( $summary['total_cache_creation_tokens'] ) : 0;
-		$total_cache_read_tokens = isset( $summary['total_cache_read_tokens'] ) ? absint( $summary['total_cache_read_tokens'] ) : 0;
-		$usage_sources = isset( $summary['usage_sources'] ) && is_array( $summary['usage_sources'] ) ? $summary['usage_sources'] : array();
+		$total_cache_read_tokens     = isset( $summary['total_cache_read_tokens'] ) ? absint( $summary['total_cache_read_tokens'] ) : 0;
+		$usage_sources               = isset( $summary['usage_sources'] ) && is_array( $summary['usage_sources'] ) ? $summary['usage_sources'] : array();
 
 		echo '<div class="aiscb-log-meta">' . esc_html( sprintf( /* translators: %d: number of AI requests for this chat log entry. */ __( 'AI Requests: %d', 'ai-site-search-chatbot' ), $total_requests ) ) . '</div>';
 
@@ -1091,10 +1187,10 @@ final class AISite_Search_Chatbot_Admin {
 			return;
 		}
 
-		$actual_count = isset( $usage_sources['actual'] ) ? absint( $usage_sources['actual'] ) : 0;
-		$estimated_count = isset( $usage_sources['estimated'] ) ? absint( $usage_sources['estimated'] ) : 0;
+		$actual_count      = isset( $usage_sources['actual'] ) ? absint( $usage_sources['actual'] ) : 0;
+		$estimated_count   = isset( $usage_sources['estimated'] ) ? absint( $usage_sources['estimated'] ) : 0;
 		$unavailable_count = isset( $usage_sources['unavailable'] ) ? absint( $usage_sources['unavailable'] ) : 0;
-		$token_label = ( 0 === $actual_count && $estimated_count > 0 && 0 === $unavailable_count )
+		$token_label       = ( 0 === $actual_count && $estimated_count > 0 && 0 === $unavailable_count )
 			? /* translators: %1$d: estimated input token count, %2$d: estimated output token count. */
 				__( 'Chat Token Estimate: in %1$d / out %2$d', 'ai-site-search-chatbot' )
 			: /* translators: %1$d: input token count, %2$d: output token count. */
@@ -1124,13 +1220,19 @@ final class AISite_Search_Chatbot_Admin {
 		}
 	}
 
+	/**
+	 * Lists where the token counts came from.
+	 *
+	 * @param array $sources Counts by source.
+	 * @return string
+	 */
 	private static function format_usage_source_breakdown( array $sources ): string {
 		$labels = array(
-			'actual' => __( 'actual', 'ai-site-search-chatbot' ),
-			'estimated' => __( 'estimated', 'ai-site-search-chatbot' ),
+			'actual'      => __( 'actual', 'ai-site-search-chatbot' ),
+			'estimated'   => __( 'estimated', 'ai-site-search-chatbot' ),
 			'unavailable' => __( 'unavailable', 'ai-site-search-chatbot' ),
 		);
-		$parts = array();
+		$parts  = array();
 
 		foreach ( $labels as $key => $label ) {
 			$count = isset( $sources[ $key ] ) ? absint( $sources[ $key ] ) : 0;
@@ -1144,13 +1246,20 @@ final class AISite_Search_Chatbot_Admin {
 		return empty( $parts ) ? '-' : implode( ', ', $parts );
 	}
 
+	/**
+	 * Lists the AI usage by provider or purpose.
+	 *
+	 * @param array  $buckets Totals by provider or purpose.
+	 * @param string $type    Kind of totals: provider or purpose.
+	 * @return string
+	 */
 	private static function format_ai_usage_bucket_breakdown( array $buckets, string $type ): string {
 		if ( empty( $buckets ) ) {
 			return '';
 		}
 
-		$providers = AISite_Search_Chatbot::get_providers_config();
-		$parts = array();
+		$providers = AISCB_Settings::get_providers_config();
+		$parts     = array();
 
 		foreach ( $buckets as $key => $bucket ) {
 			if ( ! is_array( $bucket ) ) {
@@ -1162,9 +1271,9 @@ final class AISite_Search_Chatbot_Admin {
 				continue;
 			}
 
-			$input_tokens = isset( $bucket['input_tokens'] ) ? absint( $bucket['input_tokens'] ) : 0;
+			$input_tokens  = isset( $bucket['input_tokens'] ) ? absint( $bucket['input_tokens'] ) : 0;
 			$output_tokens = isset( $bucket['output_tokens'] ) ? absint( $bucket['output_tokens'] ) : 0;
-			$label = 'provider' === $type
+			$label         = 'provider' === $type
 				? ( isset( $providers[ $key ]['label'] ) ? (string) $providers[ $key ]['label'] : (string) $key )
 				: self::format_ai_purpose_label( (string) $key );
 
@@ -1174,18 +1283,30 @@ final class AISite_Search_Chatbot_Admin {
 		return implode( ', ', $parts );
 	}
 
+	/**
+	 * Returns the display name of an AI request's purpose.
+	 *
+	 * @param string $purpose Purpose of the request, used in the usage totals.
+	 * @return string
+	 */
 	private static function format_ai_purpose_label( string $purpose ): string {
 		$labels = array(
-			'route_classification' => __( 'Route', 'ai-site-search-chatbot' ),
-			'knowledge_selection' => __( 'Knowledge Match', 'ai-site-search-chatbot' ),
-			'answer_generation' => __( 'Answer', 'ai-site-search-chatbot' ),
-			'site_guidance_generation' => __( 'Site Guidance', 'ai-site-search-chatbot' ),
+			'route_classification'           => __( 'Route', 'ai-site-search-chatbot' ),
+			'knowledge_selection'            => __( 'Knowledge Match', 'ai-site-search-chatbot' ),
+			'answer_generation'              => __( 'Answer', 'ai-site-search-chatbot' ),
+			'site_guidance_generation'       => __( 'Site Guidance', 'ai-site-search-chatbot' ),
 			'knowledge_candidate_generation' => __( 'Knowledge Draft', 'ai-site-search-chatbot' ),
 		);
 
 		return $labels[ $purpose ] ?? $purpose;
 	}
 
+	/**
+	 * Joins search queries for display.
+	 *
+	 * @param array $queries Search queries.
+	 * @return string
+	 */
 	private static function format_search_queries( array $queries ): string {
 		$queries = array_values(
 			array_filter(
@@ -1205,71 +1326,82 @@ final class AISite_Search_Chatbot_Admin {
 		return implode( ', ', $queries );
 	}
 
+	/**
+	 * Returns the display name of a knowledge draft result.
+	 *
+	 * @param string $status Status to process.
+	 * @return string
+	 */
 	private static function format_knowledge_candidate_status( string $status ): string {
 		$status = sanitize_key( $status );
 
 		$labels = array(
-			'saved' => __( 'Draft saved', 'ai-site-search-chatbot' ),
-			'updated' => __( 'Draft updated', 'ai-site-search-chatbot' ),
-			'kept-approved' => __( 'Approved entry kept', 'ai-site-search-chatbot' ),
-			'kept-existing' => __( 'Existing entry kept', 'ai-site-search-chatbot' ),
-			'rejected' => __( 'Draft not saved', 'ai-site-search-chatbot' ),
-			'provider-error' => __( 'Draft evaluation failed', 'ai-site-search-chatbot' ),
-			'disabled' => __( 'Draft saving disabled', 'ai-site-search-chatbot' ),
+			'saved'              => __( 'Draft saved', 'ai-site-search-chatbot' ),
+			'updated'            => __( 'Draft updated', 'ai-site-search-chatbot' ),
+			'kept-approved'      => __( 'Approved entry kept', 'ai-site-search-chatbot' ),
+			'kept-existing'      => __( 'Existing entry kept', 'ai-site-search-chatbot' ),
+			'rejected'           => __( 'Draft not saved', 'ai-site-search-chatbot' ),
+			'provider-error'     => __( 'Draft evaluation failed', 'ai-site-search-chatbot' ),
+			'disabled'           => __( 'Draft saving disabled', 'ai-site-search-chatbot' ),
 			'draft-stub-created' => __( 'Draft created for manual answer', 'ai-site-search-chatbot' ),
 		);
 
 		return $labels[ $status ] ?? '';
 	}
 
+	/**
+	 * Returns the display names of the chat log statuses.
+	 *
+	 * @return array
+	 */
 	private static function get_chat_log_status_map(): array {
 		return array(
-			'ai-generated' => array(
+			'ai-generated'                          => array(
 				'label' => __( 'AI Reply', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-format-chat',
 				'tone'  => 'success',
 			),
-			'ai-knowledge-reused' => array(
+			'ai-knowledge-reused'                   => array(
 				'label' => __( 'AI Matched Knowledge', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-database-view',
 				'tone'  => 'info',
 			),
-			'ai-cached' => array(
+			'ai-cached'                             => array(
 				'label' => __( 'Cached Reply', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-update',
 				'tone'  => 'info',
 			),
-			'knowledge-reused' => array(
+			'knowledge-reused'                      => array(
 				'label' => __( 'Saved Knowledge Reply', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-yes-alt',
 				'tone'  => 'success',
 			),
-			'ai-limited' => array(
+			'ai-limited'                            => array(
 				'label' => __( 'AI Limit Hit', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-clock',
 				'tone'  => 'warning',
 			),
-			'ai-limited-site-guidance' => array(
+			'ai-limited-site-guidance'              => array(
 				'label' => __( 'AI Limit Hit', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-clock',
 				'tone'  => 'warning',
 			),
-			'rejected-pre-ai' => array(
+			'rejected-pre-ai'                       => array(
 				'label' => __( 'Rejected Before AI', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-dismiss',
 				'tone'  => 'muted',
 			),
-			'request-blocked' => array(
+			'request-blocked'                       => array(
 				'label' => __( 'Spam Blocked', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-shield-alt',
 				'tone'  => 'danger',
 			),
-			'fallback-no-results' => array(
+			'fallback-no-results'                   => array(
 				'label' => __( 'No Search Match', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-search',
 				'tone'  => 'muted',
 			),
-			'fallback-provider-error' => array(
+			'fallback-provider-error'               => array(
 				'label' => __( 'AI Error Fallback', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-warning',
 				'tone'  => 'warning',
@@ -1279,12 +1411,12 @@ final class AISite_Search_Chatbot_Admin {
 				'icon'  => 'dashicons-warning',
 				'tone'  => 'warning',
 			),
-			'fallback-no-config' => array(
+			'fallback-no-config'                    => array(
 				'label' => __( 'Search Only', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-admin-site-alt3',
 				'tone'  => 'muted',
 			),
-			'unknown' => array(
+			'unknown'                               => array(
 				'label' => __( 'Other', 'ai-site-search-chatbot' ),
 				'icon'  => 'dashicons-marker',
 				'tone'  => 'muted',

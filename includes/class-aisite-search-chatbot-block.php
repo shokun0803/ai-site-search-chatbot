@@ -1,14 +1,28 @@
 <?php
+/**
+ * Chatbot block.
+ *
+ * @package AI_Site_Search_Chatbot
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Chatbot block.
+ */
 final class AISite_Search_Chatbot_Block {
+	/**
+	 * Registers the block hook.
+	 */
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'register_block' ) );
 	}
 
+	/**
+	 * Registers the chatbot block and its editor script.
+	 */
 	public static function register_block(): void {
 		if ( ! function_exists( 'register_block_type' ) ) {
 			return;
@@ -45,6 +59,14 @@ final class AISite_Search_Chatbot_Block {
 		);
 	}
 
+	/**
+	 * Outputs the block as the chatbot shortcode.
+	 *
+	 * @param array         $attributes Block attributes.
+	 * @param string        $content    Text to process.
+	 * @param WP_Block|null $block      Block instance.
+	 * @return string
+	 */
 	public static function render_block( array $attributes = array(), string $content = '', $block = null ): string {
 		unset( $attributes, $content, $block );
 
