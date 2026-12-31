@@ -4,7 +4,7 @@ Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,16 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 3. Saved Knowledge Base review screen with approval status and CSV export/import.
 
 == Changelog ==
+
+= 1.3.5 =
+* Fixed cached answers being used instead of saved knowledge that was approved or edited later.
+* Fixed the saved knowledge list not loading on sites that use plain permalinks.
+* Fixed shortcodes of inactive plugins appearing in answers as plain text.
+* Fixed general words such as "page" bringing unrelated pages to the top of the results.
+* Admin notices now stay in view, name the saved knowledge entry, and appear for every action, including CSV export and refresh.
+* Fixed the result of retrying a logged question disappearing before it could be read.
+* Saved knowledge can no longer be saved without a question.
+* The chat window now scrolls to the "Thinking" message.
 
 = 1.3.4 =
 * Fixed deleting saved knowledge moving the cursor to the new entry form, which made it hard to delete several entries in a row and cleared unsaved text.
@@ -236,6 +246,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 * Added general site-guidance answers, an admin chat log viewer, AI reply rate limits, the Google Gemini provider, and Gutenberg block support.
 
 == Upgrade Notice ==
+
+= 1.3.5 =
+Answers now follow saved knowledge as soon as it is approved or edited. Also fixes the knowledge list on sites with plain permalinks. No settings changes are required.
 
 = 1.3.4 =
 Makes it easy to delete several knowledge entries in a row, and applies system prompt changes to answers right away. No settings changes are required.

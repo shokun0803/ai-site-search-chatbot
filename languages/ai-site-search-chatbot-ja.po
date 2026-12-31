@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: AI Site Search Chatbot 1.3.4\n"
+"Project-Id-Version: AI Site Search Chatbot 1.3.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ai-site-search-chatbot\n"
 "POT-Creation-Date: 2026-12-31T04:52:44+00:00\n"
 "PO-Revision-Date: 2026-09-30 00:00:00+0000\n"
