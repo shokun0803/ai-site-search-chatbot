@@ -665,10 +665,24 @@
 			}
 		}
 
+		// The list is redrawn after a delete, so move the focus to the entry that took the deleted one's place.
+		function focusKnowledgeDeleteButton( rowIndex ) {
+			var buttons = knowledgeTableBody.querySelectorAll( '[data-knowledge-action="delete"]' );
+			var button = buttons[ Math.min( Math.max( rowIndex, 0 ), buttons.length - 1 ) ];
+
+			if ( button ) {
+				button.focus( { preventScroll: true } );
+			}
+		}
+
 		async function deleteKnowledgeEntry( id ) {
 			if ( ! window.confirm( i18n.knowledgeConfirmDelete ) ) {
 				return;
 			}
+
+			var rowIndex = knowledgeItems.findIndex( function ( item ) {
+				return Number( item.id ) === Number( id );
+			} );
 
 			try {
 				var response = await fetch( AISCBAdmin.knowledgeBaseEndpoint + '/' + encodeURIComponent( id ), {
@@ -685,8 +699,15 @@
 				}
 
 				showKnowledgeNotice( 'success', i18n.knowledgeDeleted );
-				resetKnowledgeForm();
+
+				// Leave the form alone unless it is editing the deleted entry, and
+				// keep the focus in the list so several entries can be deleted in a row.
+				if ( document.getElementById( 'aiscb_knowledge_id' ).value === String( id ) ) {
+					resetKnowledgeForm( false );
+				}
+
 				await loadKnowledgeEntries();
+				focusKnowledgeDeleteButton( rowIndex );
 			} catch ( error ) {
 				showKnowledgeNotice( 'error', i18n.knowledgeDeleteFailed );
 			}
