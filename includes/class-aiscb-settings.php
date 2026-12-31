@@ -123,11 +123,11 @@ final class AISCB_Settings {
 		return array(
 			'retain'     => array(
 				'label'       => __( 'Keep plugin data on uninstall', 'ai-site-search-chatbot' ),
-				'description' => __( 'Recommended. Keep saved knowledge, settings, logs, and encrypted database credentials if the plugin is removed.', 'ai-site-search-chatbot' ),
+				'description' => __( 'Recommended. Keep saved knowledge, settings, logs, and usage totals if the plugin is removed.', 'ai-site-search-chatbot' ),
 			),
 			'delete_all' => array(
 				'label'       => __( 'Delete all plugin data on uninstall', 'ai-site-search-chatbot' ),
-				'description' => __( 'Remove the saved knowledge table, logs, settings, encrypted database credentials, and plugin transients when the plugin is uninstalled.', 'ai-site-search-chatbot' ),
+				'description' => __( 'Delete saved knowledge, settings, logs, usage totals, and caches when the plugin is uninstalled.', 'ai-site-search-chatbot' ),
 			),
 		);
 	}

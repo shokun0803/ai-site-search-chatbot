@@ -66,8 +66,8 @@ final class AISCB_Answer {
 	}
 
 	/**
-	 * Builds the cache key from the provider, model, question, and top search
-	 * results.
+	 * Builds the cache key from the question, the top search results, and the
+	 * settings that shape the answer.
 	 *
 	 * @param array  $settings Plugin settings.
 	 * @param string $message  Visitor message.
@@ -91,6 +91,8 @@ final class AISCB_Answer {
 				'cache_version' => 5,
 				'provider'      => isset( $settings['ai_provider'] ) ? (string) $settings['ai_provider'] : '',
 				'model'         => isset( $settings['model'] ) ? (string) $settings['model'] : '',
+				'system_prompt' => isset( $settings['system_prompt'] ) ? (string) $settings['system_prompt'] : '',
+				'max_sources'   => isset( $settings['max_sources'] ) ? (int) $settings['max_sources'] : 0,
 				'message'       => AISCB_Text::normalize_message_for_cache( $message ),
 				'results'       => $result_fingerprint,
 			)
