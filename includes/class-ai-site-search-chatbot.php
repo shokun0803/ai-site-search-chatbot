@@ -1243,7 +1243,7 @@ final class AISite_Search_Chatbot {
 				"SELECT * FROM %i
 				WHERE ( %s = '' OR status = %s )
 					AND ( %s = '' OR question_generalized LIKE %s OR answer_generalized LIKE %s )
-				ORDER BY updated_at DESC
+				ORDER BY updated_at DESC, id DESC
 				LIMIT %d OFFSET %d",
 				$table_name,
 				$status,
@@ -1329,12 +1329,6 @@ final class AISite_Search_Chatbot {
 	}
 
 	private static function export_knowledge_base_as_csv(): string {
-		$entries = self::list_knowledge_base_entries(
-			array(
-				'page' => 1,
-				'per_page' => 5000,
-			)
-		);
 		// php://temp is an in-memory stream, not real filesystem I/O, so WP_Filesystem does not apply here.
 		$stream = fopen( 'php://temp', 'r+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 
@@ -1345,20 +1339,34 @@ final class AISite_Search_Chatbot {
 		fwrite( $stream, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 		fputcsv( $stream, array( 'export_uid', 'status', 'question_generalized', 'answer_generalized', 'source_post_ids', 'matching_method_hint', 'updated_at' ) );
 
-		foreach ( $entries['items'] as $entry ) {
-			fputcsv(
-				$stream,
+		$page = 1;
+
+		// The list is capped at 100 entries per page, so walk every page.
+		do {
+			$entries = self::list_knowledge_base_entries(
 				array(
-					$entry['export_uid'],
-					$entry['status'],
-					$entry['question_generalized'],
-					$entry['answer_generalized'],
-					implode( ',', $entry['source_post_ids'] ),
-					$entry['matching_method_hint'],
-					$entry['updated_at'],
+					'page' => $page,
+					'per_page' => 100,
 				)
 			);
-		}
+
+			foreach ( $entries['items'] as $entry ) {
+				fputcsv(
+					$stream,
+					array(
+						$entry['export_uid'],
+						$entry['status'],
+						$entry['question_generalized'],
+						$entry['answer_generalized'],
+						implode( ',', $entry['source_post_ids'] ),
+						$entry['matching_method_hint'],
+						$entry['updated_at'],
+					)
+				);
+			}
+
+			++$page;
+		} while ( count( $entries['items'] ) === 100 );
 
 		rewind( $stream );
 		$content = stream_get_contents( $stream );
