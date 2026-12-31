@@ -218,6 +218,24 @@ final class AISCB_Knowledge_Base {
 	}
 
 	/**
+	 * Returns a value that changes whenever approved knowledge changes. Cached
+	 * answers depend on it, so they never hide newer knowledge.
+	 *
+	 * @return string
+	 */
+	public static function get_knowledge_base_revision(): string {
+		return (string) get_option( AISite_Search_Chatbot::KNOWLEDGE_BASE_REVISION_OPTION, '' );
+	}
+
+	/**
+	 * Records that approved knowledge has changed. Drafts are not recorded,
+	 * because they are created after most AI answers and never used in answers.
+	 */
+	private static function renew_knowledge_base_revision(): void {
+		update_option( AISite_Search_Chatbot::KNOWLEDGE_BASE_REVISION_OPTION, wp_generate_uuid4(), false );
+	}
+
+	/**
 	 * Adds an entry.
 	 *
 	 * @param array $input Submitted values.
@@ -242,7 +260,13 @@ final class AISCB_Knowledge_Base {
 			return array();
 		}
 
-		return self::get_knowledge_base_entry( (int) $wpdb->insert_id );
+		$entry_id = (int) $wpdb->insert_id;
+
+		if ( 'approved' === $data['status'] ) {
+			self::renew_knowledge_base_revision();
+		}
+
+		return self::get_knowledge_base_entry( $entry_id );
 	}
 
 	/**
@@ -282,6 +306,10 @@ final class AISCB_Knowledge_Base {
 			return array();
 		}
 
+		if ( 'approved' === $data['status'] || 'approved' === $existing['status'] ) {
+			self::renew_knowledge_base_revision();
+		}
+
 		return self::get_knowledge_base_entry( $id );
 	}
 
@@ -294,7 +322,12 @@ final class AISCB_Knowledge_Base {
 	public static function delete_knowledge_base_entry( int $id ): bool {
 		global $wpdb;
 
-		$deleted = $wpdb->delete( AISite_Search_Chatbot::get_knowledge_base_table_name(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- writes to the plugin's own table, whose rows are not cached.
+		$existing = self::get_knowledge_base_entry( $id );
+		$deleted  = $wpdb->delete( AISite_Search_Chatbot::get_knowledge_base_table_name(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- writes to the plugin's own table, whose rows are not cached.
+
+		if ( $deleted && 'approved' === ( $existing['status'] ?? '' ) ) {
+			self::renew_knowledge_base_revision();
+		}
 
 		return false !== $deleted;
 	}

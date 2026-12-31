@@ -66,8 +66,8 @@ final class AISCB_Answer {
 	}
 
 	/**
-	 * Builds the cache key from the question, the top search results, and the
-	 * settings that shape the answer.
+	 * Builds the cache key from the question, the top search results, the settings
+	 * that shape the answer, and the state of the approved knowledge.
 	 *
 	 * @param array  $settings Plugin settings.
 	 * @param string $message  Visitor message.
@@ -93,6 +93,11 @@ final class AISCB_Answer {
 				'model'         => isset( $settings['model'] ) ? (string) $settings['model'] : '',
 				'system_prompt' => isset( $settings['system_prompt'] ) ? (string) $settings['system_prompt'] : '',
 				'max_sources'   => isset( $settings['max_sources'] ) ? (int) $settings['max_sources'] : 0,
+				'knowledge'     => array(
+					! empty( $settings['knowledge_base_enabled'] ),
+					(string) ( $settings['knowledge_base_match_mode'] ?? '' ),
+					AISCB_Knowledge_Base::get_knowledge_base_revision(),
+				),
 				'message'       => AISCB_Text::normalize_message_for_cache( $message ),
 				'results'       => $result_fingerprint,
 			)

@@ -55,6 +55,7 @@ final class AISite_Search_Chatbot {
 	const KNOWLEDGE_BASE_TABLE              = 'aiscb_knowledge_base';
 	const KNOWLEDGE_BASE_SCHEMA_OPTION      = 'aiscb_knowledge_base_schema_version';
 	const KNOWLEDGE_BASE_SCHEMA_VERSION     = '1.0.0';
+	const KNOWLEDGE_BASE_REVISION_OPTION    = 'aiscb_knowledge_base_revision';
 	const KNOWLEDGE_BASE_MATCH_MODE_AI_ONLY = 'ai_only';
 	const KNOWLEDGE_BASE_MATCH_MODE_HYBRID  = 'hybrid';
 	const KNOWLEDGE_BASE_STATUSES           = array( 'draft', 'approved', 'archived' );
@@ -340,6 +341,7 @@ final class AISite_Search_Chatbot {
 		delete_option( self::GLOBAL_AI_USAGE_OPTION );
 		delete_option( self::DAILY_USAGE_SCHEMA_OPTION );
 		delete_option( self::KNOWLEDGE_BASE_SCHEMA_OPTION );
+		delete_option( self::KNOWLEDGE_BASE_REVISION_OPTION );
 		delete_option( self::LEGACY_PROVIDER_MIGRATION_OPTION );
 		delete_option( self::LEGACY_PROVIDER_MIGRATION_NOTICE_OPTION );
 		delete_option( self::CAPABILITIES_SCHEMA_OPTION );
