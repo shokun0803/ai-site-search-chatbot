@@ -32,6 +32,7 @@ final class AISite_Search_Chatbot_Admin {
 	 */
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_admin_menu' ) );
+		add_filter( 'removable_query_args', array( __CLASS__, 'add_removable_query_args' ) );
 		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_content' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_post_aiscb_delete_data', array( __CLASS__, 'handle_delete_data_action' ) );
@@ -169,9 +170,22 @@ final class AISite_Search_Chatbot_Admin {
 					'knowledgeDeleteFailed'      => __( 'The knowledge entry could not be deleted.', 'ai-site-search-chatbot' ),
 					'knowledgeImportFailed'      => __( 'The CSV import could not be completed.', 'ai-site-search-chatbot' ),
 					'knowledgeExportFailed'      => __( 'The CSV export could not be generated.', 'ai-site-search-chatbot' ),
-					'knowledgeSaved'             => __( 'The knowledge entry was saved.', 'ai-site-search-chatbot' ),
-					'knowledgeDeleted'           => __( 'The knowledge entry was deleted.', 'ai-site-search-chatbot' ),
-					'knowledgeImported'          => __( 'The CSV import completed.', 'ai-site-search-chatbot' ),
+					/* translators: %s: question of the entry. */
+					'knowledgeSaved'             => __( 'Saved the knowledge entry "%s".', 'ai-site-search-chatbot' ),
+					'knowledgeSaving'            => __( 'Saving...', 'ai-site-search-chatbot' ),
+					'knowledgeQuestionMissing'   => __( 'Enter a question before saving.', 'ai-site-search-chatbot' ),
+					/* translators: %s: question of the entry. */
+					'knowledgeDeleted'           => __( 'Deleted the knowledge entry "%s".', 'ai-site-search-chatbot' ),
+					'knowledgeDeleting'          => __( 'Deleting...', 'ai-site-search-chatbot' ),
+					/* translators: 1: number of added entries, 2: number of updated entries. */
+					'knowledgeImported'          => __( 'CSV import finished. Added: %1$d, updated: %2$d.', 'ai-site-search-chatbot' ),
+					/* translators: %d: number of rows that could not be imported. */
+					'knowledgeImportErrors'      => __( 'Failed rows: %d.', 'ai-site-search-chatbot' ),
+					'knowledgeImporting'         => __( 'Importing...', 'ai-site-search-chatbot' ),
+					/* translators: %s: file name. */
+					'knowledgeExported'          => __( 'Exported the knowledge to %s. Check your browser downloads.', 'ai-site-search-chatbot' ),
+					'knowledgeExporting'         => __( 'Exporting...', 'ai-site-search-chatbot' ),
+					'knowledgeRefreshed'         => __( 'The list is up to date.', 'ai-site-search-chatbot' ),
 					'knowledgeConfirmDelete'     => __( 'Delete this saved knowledge entry?', 'ai-site-search-chatbot' ),
 					'knowledgeNewEntry'          => __( 'New entry', 'ai-site-search-chatbot' ),
 					'knowledgeEditEntry'         => __( 'Edit entry', 'ai-site-search-chatbot' ),
@@ -217,10 +231,11 @@ final class AISite_Search_Chatbot_Admin {
 					'knowledgeEdit'              => __( 'Edit', 'ai-site-search-chatbot' ),
 					'knowledgeDelete'            => __( 'Delete', 'ai-site-search-chatbot' ),
 					'knowledgeApplyStatus'       => __( 'Apply status', 'ai-site-search-chatbot' ),
-					'knowledgeStatusUpdated'     => __( 'The knowledge status was updated.', 'ai-site-search-chatbot' ),
+					/* translators: 1: question of the entry, 2: new status. */
+					'knowledgeStatusUpdated'     => __( 'Changed the status of "%1$s" to "%2$s".', 'ai-site-search-chatbot' ),
 					'logRetry'                   => __( 'Retry', 'ai-site-search-chatbot' ),
 					'logRetrying'                => __( 'Retrying...', 'ai-site-search-chatbot' ),
-					'logRetrySuccess'            => __( 'The question was retried and this log entry was updated.', 'ai-site-search-chatbot' ),
+					'dismissNotice'              => __( 'Dismiss this notice', 'ai-site-search-chatbot' ),
 					'logRetryFailed'             => __( 'The retry could not be completed.', 'ai-site-search-chatbot' ),
 					'logRetryRequestFail'        => __( 'The retry request failed. Please try again.', 'ai-site-search-chatbot' ),
 				),
@@ -638,6 +653,7 @@ final class AISite_Search_Chatbot_Admin {
 			add_query_arg(
 				array(
 					'page'         => 'ai-site-search-chatbot',
+					'tab'          => 'settings',
 					'aiscb_notice' => 'knowledge-editors-updated',
 				),
 				admin_url( 'options-general.php' )
@@ -753,6 +769,18 @@ final class AISite_Search_Chatbot_Admin {
 	}
 
 	/**
+	 * Drops the notice from the address bar, so reloading the page does not show it again.
+	 *
+	 * @param string[] $args Query arguments that WordPress removes.
+	 * @return array
+	 */
+	public static function add_removable_query_args( array $args ): array {
+		$args[] = 'aiscb_notice';
+
+		return $args;
+	}
+
+	/**
 	 * Outputs the result of the last action.
 	 */
 	private static function render_admin_notice(): void {
@@ -764,10 +792,13 @@ final class AISite_Search_Chatbot_Admin {
 			'usage-deleted'             => array( 'success', __( 'Usage totals were deleted.', 'ai-site-search-chatbot' ) ),
 			'logs-usage-deleted'        => array( 'success', __( 'Chat logs and usage totals were deleted.', 'ai-site-search-chatbot' ) ),
 			'delete-failed'             => array( 'error', __( 'The delete action could not be completed.', 'ai-site-search-chatbot' ) ),
+			'log-retried'               => array( 'success', __( 'The question was retried and answered. The log entry was updated.', 'ai-site-search-chatbot' ) ),
+			'log-retried-no-ai'         => array( 'warning', __( 'The question was retried, but AI could not answer it. See the status of the log entry for the reason.', 'ai-site-search-chatbot' ) ),
 			'knowledge-editors-updated' => array( 'success', __( 'Knowledge base editor access was updated.', 'ai-site-search-chatbot' ) ),
 		);
 
-		if ( ! isset( $notices[ $notice_key ] ) ) {
+		// Saving the settings returns to the previous address, which can still name an earlier notice.
+		if ( ! isset( $notices[ $notice_key ] ) || isset( $_GET['settings-updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display selector.
 			return;
 		}
 
@@ -826,7 +857,7 @@ final class AISite_Search_Chatbot_Admin {
 						</div>
 					<?php endif; ?>
 
-					<div id="aiscb_knowledge_notice" class="notice inline aiscb-notice" hidden></div>
+					<div id="aiscb_notices" class="aiscb-notices" aria-live="polite"></div>
 
 					<div class="aiscb-knowledge-table-wrap">
 						<table class="widefat fixed striped aiscb-knowledge-table">
@@ -943,7 +974,7 @@ final class AISite_Search_Chatbot_Admin {
 			<p class="description"><?php echo esc_html( __( 'Displayed token counts are estimates. Actual provider-side usage or billing may differ.', 'ai-site-search-chatbot' ) ); ?></p>
 			<?php self::render_delete_actions_panel(); ?>
 
-			<div id="aiscb_log_notice" class="aiscb-notice" hidden></div>
+			<div id="aiscb_notices" class="aiscb-notices" aria-live="polite"></div>
 
 			<div class="aiscb-log-legend" aria-label="<?php echo esc_attr__( 'Chat log status legend', 'ai-site-search-chatbot' ); ?>">
 				<?php foreach ( $status_map as $status ) : ?>

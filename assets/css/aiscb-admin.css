@@ -141,6 +141,37 @@
 	max-width: 840px;
 }
 
+.aiscb-admin .aiscb-notices {
+	position: sticky;
+	top: calc(var(--wp-admin--admin-bar--height, 32px) + 8px);
+	z-index: 100;
+}
+
+.aiscb-admin .aiscb-notices .notice {
+	margin: 0 0 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+	overflow-wrap: anywhere;
+	scroll-margin-top: 48px;
+}
+
+.aiscb-admin #aiscb_knowledge_table_body[aria-busy="true"] {
+	opacity: 0.6;
+}
+
+@media (max-width: 782px) {
+	/* Older notices come back once the newest one is gone. */
+	.aiscb-admin .aiscb-notices .notice:not(:first-child) {
+		display: none;
+	}
+}
+
+/* The admin bar scrolls away with the page on small screens. */
+@media (max-width: 600px) {
+	.aiscb-admin .aiscb-notices {
+		top: 8px;
+	}
+}
+
 .aiscb-admin .aiscb-notice {
 	margin: 12px 0 0;
 	padding: 10px 12px;

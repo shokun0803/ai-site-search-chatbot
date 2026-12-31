@@ -202,6 +202,7 @@
 				pending.className = 'aiscb-widget__message aiscb-widget__message--assistant';
 				pending.textContent = thinkingLabel;
 				messages.appendChild( pending );
+				messages.scrollTop = messages.scrollHeight;
 
 				try {
 					var response = await fetch( endpoint, {

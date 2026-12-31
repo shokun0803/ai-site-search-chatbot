@@ -25,6 +25,117 @@
 		element.hidden = false;
 	}
 
+	var maxPageNotices = 3;
+	var pageNoticeDuration = 8000;
+
+	// Removes a notice after a while, but not while it is being read or used.
+	function removeNoticeLater( notice ) {
+		var timer = null;
+
+		function start() {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( function () {
+				notice.remove();
+			}, pageNoticeDuration );
+		}
+
+		function stop() {
+			window.clearTimeout( timer );
+		}
+
+		notice.addEventListener( 'mouseenter', stop );
+		notice.addEventListener( 'mouseleave', start );
+		notice.addEventListener( 'focusin', stop );
+		notice.addEventListener( 'focusout', start );
+		start();
+	}
+
+	// Shows a standard WordPress notice above the list.
+	// Each action gets its own notice, newest first. Successes disappear by
+	// themselves, warnings with the next notice, and errors only when dismissed.
+	function showPageNotice( type, message ) {
+		var container = document.getElementById( 'aiscb_notices' );
+
+		if ( ! container ) {
+			return;
+		}
+
+		var notice = document.createElement( 'div' );
+		var text = document.createElement( 'p' );
+		var dismiss = document.createElement( 'button' );
+		var dismissLabel = document.createElement( 'span' );
+
+		notice.className = 'notice notice-' + type + ' is-dismissible';
+		text.textContent = message;
+		dismiss.type = 'button';
+		dismiss.className = 'notice-dismiss';
+		dismissLabel.className = 'screen-reader-text';
+		dismissLabel.textContent = AISCBAdmin.i18n.dismissNotice;
+		dismiss.appendChild( dismissLabel );
+		dismiss.addEventListener( 'click', function () {
+			notice.remove();
+		} );
+		notice.appendChild( text );
+		notice.appendChild( dismiss );
+
+		container.querySelectorAll( '.notice' ).forEach( function ( shown ) {
+			if ( shown.classList.contains( 'notice-warning' ) || shown.querySelector( 'p' ).textContent === message ) {
+				shown.remove();
+			}
+		} );
+		container.prepend( notice );
+
+		while ( container.children.length > maxPageNotices ) {
+			container.lastElementChild.remove();
+		}
+
+		if ( 'success' === type ) {
+			removeNoticeLater( notice );
+		}
+
+		// The notices stay in view beside the list, but not from the form below it.
+		var position = notice.getBoundingClientRect();
+
+		if ( position.top < 0 || position.bottom > window.innerHeight ) {
+			notice.scrollIntoView( { block: 'nearest' } );
+		}
+	}
+
+	// REST URLs already have a query string on sites with plain permalinks.
+	function addQuery( url, query ) {
+		return url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + query;
+	}
+
+	function formatMessage( template, values ) {
+		return template.replace( /%(\d)\$[ds]|%[ds]/g, function ( placeholder, position ) {
+			return String( values[ position ? Number( position ) - 1 : 0 ] );
+		} );
+	}
+
+	// Disables a button and shows that its action is running. Returns a function that restores it.
+	function setBusy( button, label ) {
+		var originalLabel = button.textContent;
+		var hadFocus = document.activeElement === button;
+
+		button.disabled = true;
+		button.setAttribute( 'aria-busy', 'true' );
+
+		if ( label ) {
+			button.textContent = label;
+		}
+
+		return function () {
+			button.disabled = false;
+			button.removeAttribute( 'aria-busy' );
+			button.textContent = originalLabel;
+
+			// Disabling a button drops its focus.
+			if ( hadFocus && document.activeElement === document.body ) {
+				button.focus( { preventScroll: true } );
+			}
+		};
+	}
+
 	function formatKnowledgeDateTime( isoText, fallbackText ) {
 		if ( ! isoText ) {
 			return fallbackText || '';
@@ -166,7 +277,6 @@
 		var knowledgePage = 1;
 		var knowledgeRequestId = 0;
 		var knowledgeItems = [];
-		var knowledgeNotice = document.getElementById( 'aiscb_knowledge_notice' );
 		var knowledgeTableBody = document.getElementById( 'aiscb_knowledge_table_body' );
 		var knowledgeForm = document.getElementById( 'aiscb_knowledge_form' );
 		var knowledgeFormTitle = document.getElementById( 'aiscb_knowledge_form_title' );
@@ -175,12 +285,16 @@
 			return !! knowledgeForm && !! knowledgeTableBody;
 		}
 
-		function showKnowledgeNotice( type, message ) {
-			if ( ! knowledgeNotice ) {
-				return;
+		// Names the entry in notices, so several actions in a row can be told apart.
+		function getKnowledgeEntryName( item ) {
+			var question = item && item.question_generalized ? item.question_generalized.trim() : '';
+			var characters = Array.from( question );
+
+			if ( ! question ) {
+				return '#' + ( item ? item.id : '' );
 			}
 
-			showNotice( knowledgeNotice, type, message );
+			return characters.length > 40 ? characters.slice( 0, 40 ).join( '' ) + '...' : question;
 		}
 
 		function getKnowledgeHeaders() {
@@ -365,7 +479,7 @@
 			sourcePostList.textContent = i18n.sourcePostLoading;
 
 			try {
-				var response = await fetch( AISCBAdmin.knowledgeBaseSourcePostsEndpoint + ( -1 === AISCBAdmin.knowledgeBaseSourcePostsEndpoint.indexOf( '?' ) ? '?' : '&' ) + 'ids=' + encodeURIComponent( missingIds.join( ',' ) ), {
+				var response = await fetch( addQuery( AISCBAdmin.knowledgeBaseSourcePostsEndpoint, 'ids=' + encodeURIComponent( missingIds.join( ',' ) ) ), {
 					method: 'GET',
 					headers: {
 						'X-WP-Nonce': AISCBAdmin.restNonce
@@ -518,31 +632,38 @@
 			} );
 		}
 
-		async function updateKnowledgeEntryStatus( id ) {
+		async function updateKnowledgeEntryStatus( id, button ) {
 			var item = getKnowledgeItemById( id );
+			var rowIndex = knowledgeItems.indexOf( item );
 			var select = knowledgeTableBody ? knowledgeTableBody.querySelector( '.aiscb-knowledge-status-select[data-knowledge-id="' + String( id ) + '"]' ) : null;
 
 			if ( ! item || ! select ) {
 				return;
 			}
 
+			var status = select.value;
+			var restoreButton = setBusy( button );
+
 			try {
 				var response = await fetch( AISCBAdmin.knowledgeBaseEndpoint + '/' + encodeURIComponent( id ), {
 					method: 'POST',
 					headers: getKnowledgeHeaders(),
-					body: JSON.stringify( { status: select.value } )
+					body: JSON.stringify( { status: status } )
 				} );
 				var data = await response.json();
 
 				if ( ! response.ok ) {
-					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeSaveFailed );
+					showPageNotice( 'error', data && data.message ? data.message : i18n.knowledgeSaveFailed );
 					return;
 				}
 
-				showKnowledgeNotice( 'success', i18n.knowledgeStatusUpdated );
+				showPageNotice( 'success', formatMessage( i18n.knowledgeStatusUpdated, [ getKnowledgeEntryName( item ), AISCBAdmin.knowledgeStatuses[ status ] || status ] ) );
 				await loadKnowledgeEntries();
+				focusKnowledgeAction( 'status', rowIndex );
 			} catch ( error ) {
-				showKnowledgeNotice( 'error', i18n.knowledgeSaveFailed );
+				showPageNotice( 'error', i18n.knowledgeSaveFailed );
+			} finally {
+				restoreButton();
 			}
 		}
 
@@ -564,9 +685,10 @@
 		}
 
 		// Loads the given page, or reloads the current one when no page is given.
+		// Resolves to true once the list shows the requested entries.
 		async function loadKnowledgeEntries( page ) {
 			if ( ! isKnowledgeUIAvailable() ) {
-				return;
+				return false;
 			}
 
 			var searchField = document.getElementById( 'aiscb_knowledge_search' );
@@ -585,8 +707,10 @@
 				params.set( 'status', statusField.value );
 			}
 
+			knowledgeTableBody.setAttribute( 'aria-busy', 'true' );
+
 			try {
-				var response = await fetch( AISCBAdmin.knowledgeBaseEndpoint + '?' + params.toString(), {
+				var response = await fetch( addQuery( AISCBAdmin.knowledgeBaseEndpoint, params.toString() ), {
 					method: 'GET',
 					headers: {
 						'X-WP-Nonce': AISCBAdmin.restNonce
@@ -596,12 +720,12 @@
 
 				// A newer request has started, so this response is out of date.
 				if ( requestId !== knowledgeRequestId ) {
-					return;
+					return false;
 				}
 
 				if ( ! response.ok ) {
-					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeLoadFailed );
-					return;
+					showPageNotice( 'error', data && data.message ? data.message : i18n.knowledgeLoadFailed );
+					return false;
 				}
 
 				var total = Number( data.total ) || 0;
@@ -609,8 +733,7 @@
 
 				// The page can disappear after a delete or a status change.
 				if ( requestedPage > lastPage ) {
-					await loadKnowledgeEntries( lastPage );
-					return;
+					return await loadKnowledgeEntries( lastPage );
 				}
 
 				if ( requestedPage !== knowledgePage ) {
@@ -621,12 +744,18 @@
 				knowledgeItems = Array.isArray( data.items ) ? data.items : [];
 				renderKnowledgeRows( knowledgeItems );
 				renderKnowledgePagination( total );
+				return true;
 			} catch ( error ) {
 				if ( requestId !== knowledgeRequestId ) {
-					return;
+					return false;
 				}
 
-				showKnowledgeNotice( 'error', i18n.knowledgeLoadFailed );
+				showPageNotice( 'error', i18n.knowledgeLoadFailed );
+				return false;
+			} finally {
+				if ( requestId === knowledgeRequestId ) {
+					knowledgeTableBody.removeAttribute( 'aria-busy' );
+				}
 			}
 		}
 
@@ -638,8 +767,16 @@
 			var id = document.getElementById( 'aiscb_knowledge_id' ).value;
 			var endpoint = id ? AISCBAdmin.knowledgeBaseEndpoint + '/' + encodeURIComponent( id ) : AISCBAdmin.knowledgeBaseEndpoint;
 			var button = document.getElementById( 'aiscb_knowledge_save' );
+			var questionField = document.getElementById( 'aiscb_knowledge_question' );
 
-			button.disabled = true;
+			if ( ! questionField.value.trim() ) {
+				// Shown at the field itself, because the notices are above the list.
+				questionField.setCustomValidity( i18n.knowledgeQuestionMissing );
+				questionField.reportValidity();
+				return;
+			}
+
+			var restoreButton = setBusy( button, i18n.knowledgeSaving );
 
 			try {
 				var response = await fetch( endpoint, {
@@ -650,39 +787,49 @@
 				var data = await response.json();
 
 				if ( ! response.ok ) {
-					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeSaveFailed );
+					showPageNotice( 'error', data && data.message ? data.message : i18n.knowledgeSaveFailed );
 					return;
 				}
 
-				showKnowledgeNotice( 'success', i18n.knowledgeSaved );
-				resetKnowledgeForm();
+				showPageNotice( 'success', formatMessage( i18n.knowledgeSaved, [ getKnowledgeEntryName( data ) ] ) );
+				resetKnowledgeForm( false );
 				// A new entry is listed first, so show the page it is on.
 				await loadKnowledgeEntries( id ? knowledgePage : 1 );
 			} catch ( error ) {
-				showKnowledgeNotice( 'error', i18n.knowledgeSaveFailed );
+				showPageNotice( 'error', i18n.knowledgeSaveFailed );
 			} finally {
-				button.disabled = false;
+				restoreButton();
 			}
 		}
 
-		// The list is redrawn after a delete, so move the focus to the entry that took the deleted one's place.
-		function focusKnowledgeDeleteButton( rowIndex ) {
-			var buttons = knowledgeTableBody.querySelectorAll( '[data-knowledge-action="delete"]' );
+		// The list is redrawn after an action, so move the focus to the same button in the same row.
+		function focusKnowledgeAction( action, rowIndex ) {
+			var buttons = knowledgeTableBody.querySelectorAll( '[data-knowledge-action="' + action + '"]' );
 			var button = buttons[ Math.min( Math.max( rowIndex, 0 ), buttons.length - 1 ) ];
 
-			if ( button ) {
-				button.focus( { preventScroll: true } );
+			if ( ! button ) {
+				return;
+			}
+
+			button.focus( { preventScroll: true } );
+
+			// Bring the button out from under the notices when they cover it.
+			var notices = document.getElementById( 'aiscb_notices' ).getBoundingClientRect();
+			var covered = notices.bottom - button.getBoundingClientRect().top;
+
+			if ( covered > 0 && notices.height > 0 && covered < notices.height + button.offsetHeight ) {
+				window.scrollBy( 0, -covered - 8 );
 			}
 		}
 
-		async function deleteKnowledgeEntry( id ) {
+		async function deleteKnowledgeEntry( id, button ) {
 			if ( ! window.confirm( i18n.knowledgeConfirmDelete ) ) {
 				return;
 			}
 
-			var rowIndex = knowledgeItems.findIndex( function ( item ) {
-				return Number( item.id ) === Number( id );
-			} );
+			var item = getKnowledgeItemById( id );
+			var rowIndex = knowledgeItems.indexOf( item );
+			var restoreButton = setBusy( button, i18n.knowledgeDeleting );
 
 			try {
 				var response = await fetch( AISCBAdmin.knowledgeBaseEndpoint + '/' + encodeURIComponent( id ), {
@@ -694,11 +841,11 @@
 				var data = await response.json();
 
 				if ( ! response.ok ) {
-					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeDeleteFailed );
+					showPageNotice( 'error', data && data.message ? data.message : i18n.knowledgeDeleteFailed );
 					return;
 				}
 
-				showKnowledgeNotice( 'success', i18n.knowledgeDeleted );
+				showPageNotice( 'success', formatMessage( i18n.knowledgeDeleted, [ getKnowledgeEntryName( item ) ] ) );
 
 				// Leave the form alone unless it is editing the deleted entry, and
 				// keep the focus in the list so several entries can be deleted in a row.
@@ -707,13 +854,17 @@
 				}
 
 				await loadKnowledgeEntries();
-				focusKnowledgeDeleteButton( rowIndex );
+				focusKnowledgeAction( 'delete', rowIndex );
 			} catch ( error ) {
-				showKnowledgeNotice( 'error', i18n.knowledgeDeleteFailed );
+				showPageNotice( 'error', i18n.knowledgeDeleteFailed );
+			} finally {
+				restoreButton();
 			}
 		}
 
 		async function exportKnowledgeEntries() {
+			var restoreButton = setBusy( document.getElementById( 'aiscb_knowledge_export' ), i18n.knowledgeExporting );
+
 			try {
 				var response = await fetch( AISCBAdmin.knowledgeBaseExportEndpoint, {
 					method: 'GET',
@@ -724,7 +875,7 @@
 				var data = await response.json();
 
 				if ( ! response.ok || ! data || ! data.content ) {
-					showKnowledgeNotice( 'error', i18n.knowledgeExportFailed );
+					showPageNotice( 'error', i18n.knowledgeExportFailed );
 					return;
 				}
 
@@ -736,8 +887,11 @@
 				link.click();
 				document.body.removeChild( link );
 				URL.revokeObjectURL( link.href );
+				showPageNotice( 'success', formatMessage( i18n.knowledgeExported, [ link.download ] ) );
 			} catch ( error ) {
-				showKnowledgeNotice( 'error', i18n.knowledgeExportFailed );
+				showPageNotice( 'error', i18n.knowledgeExportFailed );
+			} finally {
+				restoreButton();
 			}
 		}
 
@@ -746,9 +900,11 @@
 			var file = fileInput && fileInput.files ? fileInput.files[ 0 ] : null;
 
 			if ( ! file ) {
-				showKnowledgeNotice( 'warning', i18n.knowledgeImportMissing );
+				showPageNotice( 'warning', i18n.knowledgeImportMissing );
 				return;
 			}
+
+			var restoreButton = setBusy( document.getElementById( 'aiscb_knowledge_import' ), i18n.knowledgeImporting );
 
 			try {
 				var content = await file.text();
@@ -760,20 +916,27 @@
 				var data = await response.json();
 
 				if ( ! response.ok ) {
-					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeImportFailed );
+					showPageNotice( 'error', data && data.message ? data.message : i18n.knowledgeImportFailed );
 					return;
 				}
 
-				if ( data.errors && data.errors.length ) {
-					showKnowledgeNotice( 'warning', data.errors.join( ' ' ) );
-				} else {
-					showKnowledgeNotice( 'success', i18n.knowledgeImported + ' ' + String( data.created || 0 ) + ' created, ' + String( data.updated || 0 ) + ' updated.' );
+				var errors = Array.isArray( data.errors ) ? data.errors : [];
+				var imported = ( data.created || 0 ) + ( data.updated || 0 );
+				var importMessage = errors.length && ! imported ? i18n.knowledgeImportFailed : formatMessage( i18n.knowledgeImported, [ data.created || 0, data.updated || 0 ] );
+
+				if ( errors.length ) {
+					// A large file can fail on every row, so give the number and the first few reasons.
+					importMessage += ' ' + formatMessage( i18n.knowledgeImportErrors, [ errors.length ] ) + ' ' + Array.from( new Set( errors ) ).slice( 0, 3 ).join( ' ' );
 				}
+
+				showPageNotice( errors.length ? ( imported ? 'warning' : 'error' ) : 'success', importMessage );
 
 				fileInput.value = '';
 				await loadKnowledgeEntries();
 			} catch ( error ) {
-				showKnowledgeNotice( 'error', i18n.knowledgeImportFailed );
+				showPageNotice( 'error', i18n.knowledgeImportFailed );
+			} finally {
+				restoreButton();
 			}
 		}
 
@@ -789,7 +952,7 @@
 			}
 
 			button.disabled = true;
-			showNotice( validationResult, 'warning', i18n.validationRunning );
+			showNotice( validationResult, 'info', i18n.validationRunning );
 
 			try {
 				var response = await fetch( AISCBAdmin.validateEndpoint, {
@@ -841,7 +1004,7 @@
 			}
 
 			button.disabled = true;
-			showNotice( testResult, 'warning', i18n.adminTestRunning );
+			showNotice( testResult, 'info', i18n.adminTestRunning );
 			renderAdminTestAnswer( null, i18n );
 
 			try {
@@ -878,8 +1041,6 @@
 			}
 		}
 
-		var logNotice = document.getElementById( 'aiscb_log_notice' );
-
 		async function retryChatLogEntry( button ) {
 			var logId = button.dataset.logId;
 
@@ -887,9 +1048,7 @@
 				return;
 			}
 
-			var originalLabel = button.textContent;
-			button.disabled = true;
-			button.textContent = i18n.logRetrying;
+			var restoreButton = setBusy( button, i18n.logRetrying );
 
 			try {
 				var response = await fetch( AISCBAdmin.chatLogRetryEndpointBase + '/' + encodeURIComponent( logId ) + '/retry', {
@@ -901,18 +1060,19 @@
 				var data = await response.json();
 
 				if ( ! response.ok ) {
-					showNotice( logNotice, 'error', data && data.message ? data.message : i18n.logRetryFailed );
-					button.disabled = false;
-					button.textContent = originalLabel;
+					showPageNotice( 'error', data && data.message ? data.message : i18n.logRetryFailed );
+					restoreButton();
 					return;
 				}
 
-				showNotice( logNotice, 'success', i18n.logRetrySuccess );
-				window.location.reload();
+				// The result is shown after the reload, where it would otherwise disappear at once.
+				var url = new URL( window.location.href );
+				url.searchParams.set( 'aiscb_notice', data.used_ai || 'knowledge-reused' === data.status ? 'log-retried' : 'log-retried-no-ai' );
+				url.hash = '';
+				window.location.assign( url.toString() );
 			} catch ( error ) {
-				showNotice( logNotice, 'error', i18n.logRetryRequestFail );
-				button.disabled = false;
-				button.textContent = originalLabel;
+				showPageNotice( 'error', i18n.logRetryRequestFail );
+				restoreButton();
 			}
 		}
 
@@ -942,16 +1102,19 @@
 				}
 
 				if ( 'status' === action ) {
-					updateKnowledgeEntryStatus( id );
+					updateKnowledgeEntryStatus( id, target );
 					return;
 				}
 
 				if ( 'delete' === action ) {
-					deleteKnowledgeEntry( id );
+					deleteKnowledgeEntry( id, target );
 				}
 			} );
 
 			knowledgeForm.addEventListener( 'submit', saveKnowledgeEntry );
+			document.getElementById( 'aiscb_knowledge_question' ).addEventListener( 'input', function ( event ) {
+				event.target.setCustomValidity( '' );
+			} );
 
 			if ( sourcePostField ) {
 				sourcePostField.addEventListener( 'input', scheduleSourcePostRefresh );
@@ -980,8 +1143,14 @@
 				} );
 			}
 			document.getElementById( 'aiscb_knowledge_cancel' ).addEventListener( 'click', resetKnowledgeForm );
-			document.getElementById( 'aiscb_knowledge_refresh' ).addEventListener( 'click', function () {
-				loadKnowledgeEntries();
+			document.getElementById( 'aiscb_knowledge_refresh' ).addEventListener( 'click', async function ( event ) {
+				var restoreButton = setBusy( event.currentTarget );
+
+				if ( await loadKnowledgeEntries() ) {
+					showPageNotice( 'success', i18n.knowledgeRefreshed );
+				}
+
+				restoreButton();
 			} );
 			document.getElementById( 'aiscb_knowledge_prev' ).addEventListener( 'click', function () {
 				loadKnowledgeEntries( Math.max( 1, knowledgePage - 1 ) );

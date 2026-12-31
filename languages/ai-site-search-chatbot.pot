@@ -9,17 +9,17 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T04:14:13+00:00\n"
+"POT-Creation-Date: 2026-12-31T04:52:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ai-site-search-chatbot\n"
 
 #. Plugin Name of the plugin
 #: ai-site-search-chatbot.php
-#: includes/class-aisite-search-chatbot-admin.php:54
-#: includes/class-aisite-search-chatbot-admin.php:64
+#: includes/class-aisite-search-chatbot-admin.php:55
 #: includes/class-aisite-search-chatbot-admin.php:65
-#: includes/class-aisite-search-chatbot-admin.php:251
+#: includes/class-aisite-search-chatbot-admin.php:66
+#: includes/class-aisite-search-chatbot-admin.php:266
 #: includes/class-aisite-search-chatbot-block.php:44
 #: assets/js/aiscb-block.js:9
 #: assets/js/aiscb-block.js:23
@@ -41,7 +41,7 @@ msgid "The daily AI usage limit for this site has been reached."
 msgstr ""
 
 #: includes/class-aiscb-ai-client.php:222
-#: includes/class-aisite-search-chatbot-admin.php:154
+#: includes/class-aisite-search-chatbot-admin.php:155
 msgid "Validation failed."
 msgstr ""
 
@@ -77,33 +77,33 @@ msgstr ""
 msgid "The AI provider returned an empty response."
 msgstr ""
 
-#: includes/class-aiscb-answer.php:268
+#: includes/class-aiscb-answer.php:273
 msgid "You are a site assistant for this WordPress website. Answer only from the provided site context and optional site search results. You may handle light site-related conversation such as who you are, what kind of information exists on this site, how the visitor can use the site, and what they can ask here. Do not use external facts, world knowledge, or invented details. If the site context is insufficient, say that briefly and suggest a relevant page or keyword to explore."
 msgstr ""
 
-#: includes/class-aiscb-answer.php:433
+#: includes/class-aiscb-answer.php:438
 msgid "No matching content was found on this site. Try a different keyword or open a more specific page."
 msgstr ""
 
 #. translators: %s: comma-separated list of search keywords that return results on this site.
-#: includes/class-aiscb-answer.php:439
+#: includes/class-aiscb-answer.php:444
 #, php-format
 msgid "Keywords that find pages on this site: %s"
 msgstr ""
 
-#: includes/class-aiscb-answer.php:440
+#: includes/class-aiscb-answer.php:445
 msgid ", "
 msgstr ""
 
-#: includes/class-aiscb-answer.php:448
+#: includes/class-aiscb-answer.php:453
 msgid "I found some related pages on this site:"
 msgstr ""
 
-#: includes/class-aiscb-answer.php:456
+#: includes/class-aiscb-answer.php:461
 msgid "If you want, I can search again with a narrower keyword."
 msgstr ""
 
-#: includes/class-aiscb-answer.php:470
+#: includes/class-aiscb-answer.php:475
 msgid "To keep the service stable, detailed AI replies are temporarily paused for this connection. Please wait a bit and try again."
 msgstr ""
 
@@ -230,7 +230,7 @@ msgid "The knowledge entry could not be updated."
 msgstr ""
 
 #: includes/class-aiscb-rest-api.php:291
-#: includes/class-aisite-search-chatbot-admin.php:169
+#: includes/class-aisite-search-chatbot-admin.php:170
 msgid "The knowledge entry could not be deleted."
 msgstr ""
 
@@ -239,22 +239,22 @@ msgid "Paste the CSV content before importing."
 msgstr ""
 
 #: includes/class-aiscb-rest-api.php:360
-#: includes/class-aisite-search-chatbot-admin.php:151
+#: includes/class-aisite-search-chatbot-admin.php:152
 msgid "Enter a model ID before running validation."
 msgstr ""
 
 #: includes/class-aiscb-rest-api.php:396
-#: includes/class-aisite-search-chatbot-admin.php:156
+#: includes/class-aisite-search-chatbot-admin.php:157
 msgid "Enter a model ID before running the admin chat test."
 msgstr ""
 
 #: includes/class-aiscb-rest-api.php:406
-#: includes/class-aisite-search-chatbot-admin.php:157
+#: includes/class-aisite-search-chatbot-admin.php:158
 msgid "Enter a test question before running the admin chat test."
 msgstr ""
 
 #: includes/class-aiscb-rest-api.php:443
-#: includes/class-aisite-search-chatbot-admin.php:160
+#: includes/class-aisite-search-chatbot-admin.php:161
 msgid "The admin chat test failed."
 msgstr ""
 
@@ -449,1082 +449,1134 @@ msgstr ""
 msgid "Show the chatbot only on pages where the shortcode or dedicated block is inserted."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:48
+#: includes/class-aisite-search-chatbot-admin.php:49
 msgid "When you ask the chatbot a question, your question and the most recent messages of the same conversation are sent to the AI service this site uses, together with excerpts of public pages on this site, to write an answer. Your IP address is not sent to the AI service."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:49
+#: includes/class-aisite-search-chatbot-admin.php:50
 msgid "This site keeps the most recent 50 questions and answers with the time and a shortened IP address, so that it can improve its answers. Generalized questions and answers may also be saved for reuse."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:50
+#: includes/class-aisite-search-chatbot-admin.php:51
 msgid "To prevent abuse, a one-way hash of your IP address is kept for up to one hour. The conversation itself is kept only in your browser tab and is removed when you close it."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:55
+#: includes/class-aisite-search-chatbot-admin.php:56
 msgid "Name the AI provider you connected under Settings > Connectors and link to its privacy policy."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:72
+#: includes/class-aisite-search-chatbot-admin.php:73
 msgid "AI Site Search Chatbot - Saved Knowledge Base"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:73
-#: includes/class-aisite-search-chatbot-admin.php:574
-#: includes/class-aisite-search-chatbot-admin.php:670
+#: includes/class-aisite-search-chatbot-admin.php:74
+#: includes/class-aisite-search-chatbot-admin.php:589
+#: includes/class-aisite-search-chatbot-admin.php:686
 msgid "Saved Knowledge Base"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:124
-#: includes/class-aisite-search-chatbot-admin.php:811
-#: includes/class-aisite-search-chatbot-admin.php:865
+#: includes/class-aisite-search-chatbot-admin.php:125
+#: includes/class-aisite-search-chatbot-admin.php:842
+#: includes/class-aisite-search-chatbot-admin.php:896
 msgid "Draft"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:125
-#: includes/class-aisite-search-chatbot-admin.php:812
-#: includes/class-aisite-search-chatbot-admin.php:866
+#: includes/class-aisite-search-chatbot-admin.php:126
+#: includes/class-aisite-search-chatbot-admin.php:843
+#: includes/class-aisite-search-chatbot-admin.php:897
 msgid "Approved"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:126
-#: includes/class-aisite-search-chatbot-admin.php:813
-#: includes/class-aisite-search-chatbot-admin.php:867
+#: includes/class-aisite-search-chatbot-admin.php:127
+#: includes/class-aisite-search-chatbot-admin.php:844
+#: includes/class-aisite-search-chatbot-admin.php:898
 msgid "Archived"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:146
+#: includes/class-aisite-search-chatbot-admin.php:147
 msgid "Note:"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:147
+#: includes/class-aisite-search-chatbot-admin.php:148
 msgid "Enter the exact model ID. Example:"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:148
+#: includes/class-aisite-search-chatbot-admin.php:149
 msgid "Model ID reference:"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:149
+#: includes/class-aisite-search-chatbot-admin.php:150
 msgid "Assistant Reply"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:150
+#: includes/class-aisite-search-chatbot-admin.php:151
 msgid "Referenced Sources"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:152
+#: includes/class-aisite-search-chatbot-admin.php:153
 msgid "Validating connection..."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:153
+#: includes/class-aisite-search-chatbot-admin.php:154
 msgid "Validation succeeded."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:155
+#: includes/class-aisite-search-chatbot-admin.php:156
 msgid "Validation request failed. Please try again."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:158
+#: includes/class-aisite-search-chatbot-admin.php:159
 msgid "Running admin chat test..."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:159
+#: includes/class-aisite-search-chatbot-admin.php:160
 msgid "Admin chat test succeeded."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:161
+#: includes/class-aisite-search-chatbot-admin.php:162
 msgid "The admin chat test request failed. Please try again."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:162
+#: includes/class-aisite-search-chatbot-admin.php:163
 msgid "Connected via Settings > Connectors."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:163
+#: includes/class-aisite-search-chatbot-admin.php:164
 msgid "Not connected yet."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:164
+#: includes/class-aisite-search-chatbot-admin.php:165
 msgid "The official AI provider plugin for this provider is not installed or active."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:165
-#: includes/class-aisite-search-chatbot-admin.php:308
+#: includes/class-aisite-search-chatbot-admin.php:166
+#: includes/class-aisite-search-chatbot-admin.php:323
 msgid "Manage connections in Settings > Connectors"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:166
+#: includes/class-aisite-search-chatbot-admin.php:167
 msgid "Install the provider plugin"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:167
+#: includes/class-aisite-search-chatbot-admin.php:168
 msgid "The saved knowledge list could not be loaded."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:168
+#: includes/class-aisite-search-chatbot-admin.php:169
 msgid "The knowledge entry could not be saved."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:170
+#: includes/class-aisite-search-chatbot-admin.php:171
 msgid "The CSV import could not be completed."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:171
+#: includes/class-aisite-search-chatbot-admin.php:172
 msgid "The CSV export could not be generated."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:172
-msgid "The knowledge entry was saved."
-msgstr ""
-
-#: includes/class-aisite-search-chatbot-admin.php:173
-msgid "The knowledge entry was deleted."
-msgstr ""
-
+#. translators: %s: question of the entry.
 #: includes/class-aisite-search-chatbot-admin.php:174
-msgid "The CSV import completed."
+#, php-format
+msgid "Saved the knowledge entry \"%s\"."
 msgstr ""
 
 #: includes/class-aisite-search-chatbot-admin.php:175
-msgid "Delete this saved knowledge entry?"
+msgid "Saving..."
 msgstr ""
 
 #: includes/class-aisite-search-chatbot-admin.php:176
-#: includes/class-aisite-search-chatbot-admin.php:858
+msgid "Enter a question before saving."
+msgstr ""
+
+#. translators: %s: question of the entry.
+#: includes/class-aisite-search-chatbot-admin.php:178
+#, php-format
+msgid "Deleted the knowledge entry \"%s\"."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:179
+msgid "Deleting..."
+msgstr ""
+
+#. translators: 1: number of added entries, 2: number of updated entries.
+#: includes/class-aisite-search-chatbot-admin.php:181
+#, php-format
+msgid "CSV import finished. Added: %1$d, updated: %2$d."
+msgstr ""
+
+#. translators: %d: number of rows that could not be imported.
+#: includes/class-aisite-search-chatbot-admin.php:183
+#, php-format
+msgid "Failed rows: %d."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:184
+msgid "Importing..."
+msgstr ""
+
+#. translators: %s: file name.
+#: includes/class-aisite-search-chatbot-admin.php:186
+#, php-format
+msgid "Exported the knowledge to %s. Check your browser downloads."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:187
+msgid "Exporting..."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:188
+msgid "The list is up to date."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:189
+msgid "Delete this saved knowledge entry?"
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:190
+#: includes/class-aisite-search-chatbot-admin.php:889
 msgid "New entry"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:177
+#: includes/class-aisite-search-chatbot-admin.php:191
 msgid "Edit entry"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:178
+#: includes/class-aisite-search-chatbot-admin.php:192
 msgid "No saved knowledge entries yet."
 msgstr ""
 
 #. translators: %d: number of saved knowledge entries.
 #. translators: %d: number of chat log entries.
-#: includes/class-aisite-search-chatbot-admin.php:180
-#: includes/class-aisite-search-chatbot-admin.php:939
+#: includes/class-aisite-search-chatbot-admin.php:194
+#: includes/class-aisite-search-chatbot-admin.php:970
 #, php-format
 msgid "%d entries"
 msgstr ""
 
 #. translators: 1: current page number, 2: total number of pages.
-#: includes/class-aisite-search-chatbot-admin.php:182
+#: includes/class-aisite-search-chatbot-admin.php:196
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:183
+#: includes/class-aisite-search-chatbot-admin.php:197
 msgid "Choose a CSV file before importing."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:184
-#: includes/class-aisite-search-chatbot-admin.php:808
+#: includes/class-aisite-search-chatbot-admin.php:198
+#: includes/class-aisite-search-chatbot-admin.php:839
 msgid "Search saved knowledge"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:185
-#: includes/class-aisite-search-chatbot-admin.php:810
+#: includes/class-aisite-search-chatbot-admin.php:199
+#: includes/class-aisite-search-chatbot-admin.php:841
 msgid "All statuses"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:186
-#: includes/class-aisite-search-chatbot-admin.php:818
+#: includes/class-aisite-search-chatbot-admin.php:200
+#: includes/class-aisite-search-chatbot-admin.php:849
 msgid "Export CSV"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:187
-#: includes/class-aisite-search-chatbot-admin.php:825
+#: includes/class-aisite-search-chatbot-admin.php:201
+#: includes/class-aisite-search-chatbot-admin.php:856
 msgid "Import CSV"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:188
-#: includes/class-aisite-search-chatbot-admin.php:815
+#: includes/class-aisite-search-chatbot-admin.php:202
+#: includes/class-aisite-search-chatbot-admin.php:846
 msgid "Refresh"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:189
-#: includes/class-aisite-search-chatbot-admin.php:816
+#: includes/class-aisite-search-chatbot-admin.php:203
+#: includes/class-aisite-search-chatbot-admin.php:847
 msgid "Create entry"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:190
-#: includes/class-aisite-search-chatbot-admin.php:903
+#: includes/class-aisite-search-chatbot-admin.php:204
+#: includes/class-aisite-search-chatbot-admin.php:934
 msgid "Save entry"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:191
-#: includes/class-aisite-search-chatbot-admin.php:904
+#: includes/class-aisite-search-chatbot-admin.php:205
+#: includes/class-aisite-search-chatbot-admin.php:935
 msgid "Cancel"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:192
-#: includes/class-aisite-search-chatbot-admin.php:871
+#: includes/class-aisite-search-chatbot-admin.php:206
+#: includes/class-aisite-search-chatbot-admin.php:902
 msgid "Generalized question"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:193
-#: includes/class-aisite-search-chatbot-admin.php:837
-#: includes/class-aisite-search-chatbot-admin.php:875
+#: includes/class-aisite-search-chatbot-admin.php:207
+#: includes/class-aisite-search-chatbot-admin.php:868
+#: includes/class-aisite-search-chatbot-admin.php:906
 msgid "Generalized answer"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:194
-#: includes/class-aisite-search-chatbot-admin.php:863
+#: includes/class-aisite-search-chatbot-admin.php:208
+#: includes/class-aisite-search-chatbot-admin.php:894
 msgid "Status"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:195
-#: includes/class-aisite-search-chatbot-admin.php:879
+#: includes/class-aisite-search-chatbot-admin.php:209
+#: includes/class-aisite-search-chatbot-admin.php:910
 msgid "Source post IDs"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:196
+#: includes/class-aisite-search-chatbot-admin.php:210
 msgid "Post not found (deleted or invalid ID)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:197
+#: includes/class-aisite-search-chatbot-admin.php:211
 msgid "You do not have permission to view this post"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:198
+#: includes/class-aisite-search-chatbot-admin.php:212
 msgid "Loading post titles…"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:199
+#: includes/class-aisite-search-chatbot-admin.php:213
 msgid "The source post details could not be loaded."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:200
+#: includes/class-aisite-search-chatbot-admin.php:214
 msgid "Click to preview"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:201
+#: includes/class-aisite-search-chatbot-admin.php:215
 msgid "View in new tab"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:202
+#: includes/class-aisite-search-chatbot-admin.php:216
 msgid "Edit in new tab"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:203
+#: includes/class-aisite-search-chatbot-admin.php:217
 msgid "This post has no text content."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:204
+#: includes/class-aisite-search-chatbot-admin.php:218
 msgid "Published:"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:205
+#: includes/class-aisite-search-chatbot-admin.php:219
 msgid "Modified:"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:206
+#: includes/class-aisite-search-chatbot-admin.php:220
 msgid "Not publicly available, so it is not used as a chat source or for reusing this entry."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:207
+#: includes/class-aisite-search-chatbot-admin.php:221
 msgid "Password protected"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:208
+#: includes/class-aisite-search-chatbot-admin.php:222
 msgid "Check dates"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:209
+#: includes/class-aisite-search-chatbot-admin.php:223
 msgid "This answer may contain dates or time-limited information. Check that it will stay valid before approving."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:210
+#: includes/class-aisite-search-chatbot-admin.php:224
 msgid "(no title)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:211
-#: includes/class-aisite-search-chatbot-admin.php:885
+#: includes/class-aisite-search-chatbot-admin.php:225
+#: includes/class-aisite-search-chatbot-admin.php:916
 msgid "Matching hint"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:212
-#: includes/class-aisite-search-chatbot-admin.php:889
+#: includes/class-aisite-search-chatbot-admin.php:226
+#: includes/class-aisite-search-chatbot-admin.php:920
 msgid "Confidence note"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:213
-#: includes/class-aisite-search-chatbot-admin.php:893
+#: includes/class-aisite-search-chatbot-admin.php:227
+#: includes/class-aisite-search-chatbot-admin.php:924
 msgid "Admin notes"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:214
-#: includes/class-aisite-search-chatbot-admin.php:899
+#: includes/class-aisite-search-chatbot-admin.php:228
+#: includes/class-aisite-search-chatbot-admin.php:930
 msgid "Needs privacy review"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:215
-#: includes/class-aisite-search-chatbot-admin.php:838
+#: includes/class-aisite-search-chatbot-admin.php:229
+#: includes/class-aisite-search-chatbot-admin.php:869
 msgid "Updated"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:216
+#: includes/class-aisite-search-chatbot-admin.php:230
 msgid "Actions"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:217
+#: includes/class-aisite-search-chatbot-admin.php:231
 msgid "Edit"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:218
+#: includes/class-aisite-search-chatbot-admin.php:232
 msgid "Delete"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:219
+#: includes/class-aisite-search-chatbot-admin.php:233
 msgid "Apply status"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:220
-msgid "The knowledge status was updated."
+#. translators: 1: question of the entry, 2: new status.
+#: includes/class-aisite-search-chatbot-admin.php:235
+#, php-format
+msgid "Changed the status of \"%1$s\" to \"%2$s\"."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:221
-#: includes/class-aisite-search-chatbot-admin.php:1009
+#: includes/class-aisite-search-chatbot-admin.php:236
+#: includes/class-aisite-search-chatbot-admin.php:1040
 msgid "Retry"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:222
+#: includes/class-aisite-search-chatbot-admin.php:237
 msgid "Retrying..."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:223
-msgid "The question was retried and this log entry was updated."
+#: includes/class-aisite-search-chatbot-admin.php:238
+msgid "Dismiss this notice"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:224
+#: includes/class-aisite-search-chatbot-admin.php:239
 msgid "The retry could not be completed."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:225
+#: includes/class-aisite-search-chatbot-admin.php:240
 msgid "The retry request failed. Please try again."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:260
+#: includes/class-aisite-search-chatbot-admin.php:275
 msgid "Configure the AI provider and the prompt used when answering visitors with site search results."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:264
+#: includes/class-aisite-search-chatbot-admin.php:279
 msgid "AI Provider"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:290
+#: includes/class-aisite-search-chatbot-admin.php:305
 msgid "Connection Status"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:291
+#: includes/class-aisite-search-chatbot-admin.php:306
 msgid "AI provider connections (API keys) are managed centrally in Settings > Connectors, shared by every compatible plugin. This screen only controls which connected provider and model this chatbot uses."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:298
+#: includes/class-aisite-search-chatbot-admin.php:313
 msgid "Connected"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:300
+#: includes/class-aisite-search-chatbot-admin.php:315
 msgid "Provider plugin not active"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:302
+#: includes/class-aisite-search-chatbot-admin.php:317
 msgid "Not connected"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:314
+#: includes/class-aisite-search-chatbot-admin.php:329
 msgid "Model"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:318
+#: includes/class-aisite-search-chatbot-admin.php:333
 msgid "The AI model to use for generating answers."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:322
+#: includes/class-aisite-search-chatbot-admin.php:337
 msgid "Validate Connection and Model"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:326
+#: includes/class-aisite-search-chatbot-admin.php:341
 msgid "Admin Chat Test"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:327
+#: includes/class-aisite-search-chatbot-admin.php:342
 msgid "Test a real chatbot reply in the admin screen with the connected provider, model, and system prompt before exposing it publicly."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:328
+#: includes/class-aisite-search-chatbot-admin.php:343
 msgid "Enter a sample visitor question to test the chatbot."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:330
+#: includes/class-aisite-search-chatbot-admin.php:345
 msgid "Run Admin Chat Test"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:339
+#: includes/class-aisite-search-chatbot-admin.php:354
 msgid "System Prompt"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:344
+#: includes/class-aisite-search-chatbot-admin.php:359
 msgid "The default system prompt was improved in a plugin update. Your customized prompt has been kept unchanged. Review the new default below and choose whether to switch to it."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:346
+#: includes/class-aisite-search-chatbot-admin.php:361
 msgid "Show the new default prompt"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:350
+#: includes/class-aisite-search-chatbot-admin.php:365
 msgid "Switch to the new default"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:351
+#: includes/class-aisite-search-chatbot-admin.php:366
 msgid "Keep my prompt"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:353
+#: includes/class-aisite-search-chatbot-admin.php:368
 msgid "Either button also saves the other settings on this screen."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:357
+#: includes/class-aisite-search-chatbot-admin.php:372
 msgid "The system prompt that instructs the AI on how to behave."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:360
+#: includes/class-aisite-search-chatbot-admin.php:375
 msgid "Status: customized. Plugin updates do not change this prompt."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:361
+#: includes/class-aisite-search-chatbot-admin.php:376
 msgid "Reset to default"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:364
+#: includes/class-aisite-search-chatbot-admin.php:379
 msgid "Status: default. The prompt is updated automatically when the plugin improves it. Editing the text above makes it a customized prompt."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:369
+#: includes/class-aisite-search-chatbot-admin.php:384
 msgid "Maximum Sources"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:372
+#: includes/class-aisite-search-chatbot-admin.php:387
 msgid "Maximum number of search results to use as sources."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:376
+#: includes/class-aisite-search-chatbot-admin.php:391
 msgid "Custom Fields to Search"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:379
+#: includes/class-aisite-search-chatbot-admin.php:394
 msgid "Custom field keys whose values are searched and passed to the AI, one per line. End a key with * to match every key with that prefix (for example product_*). Values are visible to every visitor through chatbot answers, so list only fields that hold public information such as product names, prices, or descriptions."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:383
+#: includes/class-aisite-search-chatbot-admin.php:398
 msgid "Custom field keys used on this site"
 msgstr ""
 
 #. translators: %d: number of published posts that use the custom field.
-#: includes/class-aisite-search-chatbot-admin.php:386
+#: includes/class-aisite-search-chatbot-admin.php:401
 #, php-format
 msgid "(%d post)"
 msgid_plural "(%d posts)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-aisite-search-chatbot-admin.php:394
+#: includes/class-aisite-search-chatbot-admin.php:409
 msgid "Conversation History"
 msgstr ""
 
 #. translators: 1: minimum number of messages, 2: maximum number of messages.
-#: includes/class-aisite-search-chatbot-admin.php:397
+#: includes/class-aisite-search-chatbot-admin.php:412
 #, php-format
 msgid "Number of earlier chat messages sent to the AI so follow-up questions keep their context. A visitor question and an assistant answer each count as one message, so 4 covers the last two exchanges. Allowed range: %1$d to %2$d. Each message can add up to about 650 input tokens to a follow-up question because it is sent to both the search and the answer requests, so higher values cost more."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:401
+#: includes/class-aisite-search-chatbot-admin.php:416
 msgid "Shortcode and Block Output"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:405
+#: includes/class-aisite-search-chatbot-admin.php:420
 msgid "Search the text that shortcodes and plugin dynamic blocks output"
 msgstr ""
 
 #. translators: 1: number of posts checked, 2: number of posts expanded per search, 3: cache lifetime in hours.
-#: includes/class-aisite-search-chatbot-admin.php:407
+#: includes/class-aisite-search-chatbot-admin.php:422
 #, php-format
 msgid "The standard WordPress search only sees the shortcode tag or block markup itself, so text that a shortcode or a plugin block outputs cannot be found. When enabled, the newest %1$d published posts that contain shortcodes or plugin dynamic blocks are expanded and searched. To keep searches fast, at most %2$d posts are expanded per search and the expanded text is cached for up to %3$d hours or until the post is updated. Turn this off if your site uses many heavy shortcodes or blocks and chatbot replies become slow."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:411
+#: includes/class-aisite-search-chatbot-admin.php:426
 msgid "AI Reply Limit (10 minutes)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:414
+#: includes/class-aisite-search-chatbot-admin.php:429
 msgid "Limit the number of AI replies allowed from the same connection within 10 minutes. Normal short conversations should still pass, while repeated trial-and-error questions are switched to site-search-based guidance only. A practical starting point is around 6 to 10."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:418
+#: includes/class-aisite-search-chatbot-admin.php:433
 msgid "AI Reply Limit (1 hour)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:421
+#: includes/class-aisite-search-chatbot-admin.php:436
 msgid "Cap the total AI replies allowed from the same connection within 1 hour. Use this to suppress prolonged back-and-forth play while keeping normal customer use available. Set this higher than the 10-minute limit; a practical starting point is around 20 to 40."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:425
+#: includes/class-aisite-search-chatbot-admin.php:440
 msgid "AI Reply Limit (site-wide, daily)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:428
+#: includes/class-aisite-search-chatbot-admin.php:443
 msgid "Hard ceiling on the total number of AI provider calls made across the whole site each day, regardless of visitor IP. This is the main protection against runaway API costs from distributed or automated abuse. Set 0 to disable the cap (not recommended for public sites)."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:432
+#: includes/class-aisite-search-chatbot-admin.php:447
 msgid "Trusted Proxy Header"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:436
+#: includes/class-aisite-search-chatbot-admin.php:451
 msgid "None (visitors connect directly)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:437
+#: includes/class-aisite-search-chatbot-admin.php:452
 msgid "Cloudflare (CF-Connecting-IP)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:443
+#: includes/class-aisite-search-chatbot-admin.php:458
 msgid "Any of these (earlier setting, not recommended)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:451
+#: includes/class-aisite-search-chatbot-admin.php:466
 msgid "The header the visitor IP used for rate limiting is read from. Choose one only if the site is behind a proxy or CDN that always overwrites that header; otherwise visitors could fake it to bypass the limits."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:455
+#: includes/class-aisite-search-chatbot-admin.php:470
 msgid "Chatbot Display"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:459
+#: includes/class-aisite-search-chatbot-admin.php:474
 msgid "Enable chatbot display on the public site"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:461
+#: includes/class-aisite-search-chatbot-admin.php:476
 msgid "The chatbot is not shown on the public site until this setting is enabled."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:465
+#: includes/class-aisite-search-chatbot-admin.php:480
 msgid "Display Location"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:480
+#: includes/class-aisite-search-chatbot-admin.php:495
 msgid "Saved Knowledge Reuse"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:484
+#: includes/class-aisite-search-chatbot-admin.php:499
 msgid "Enable approved saved knowledge entries before generating a new AI answer."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:486
+#: includes/class-aisite-search-chatbot-admin.php:501
 msgid "Saved knowledge is managed separately from public chat logs."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:490
+#: includes/class-aisite-search-chatbot-admin.php:505
 msgid "Knowledge Candidate Drafts"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:494
+#: includes/class-aisite-search-chatbot-admin.php:509
 msgid "Allow AI-generated generalized knowledge candidates to be saved as drafts for admin review."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:499
+#: includes/class-aisite-search-chatbot-admin.php:514
 msgid "Knowledge Match Mode"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:514
+#: includes/class-aisite-search-chatbot-admin.php:529
 msgid "Knowledge Candidate TTL (hours)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:517
+#: includes/class-aisite-search-chatbot-admin.php:532
 msgid "How long auto-generated draft candidates remain eligible before they should be reviewed or regenerated."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:521
+#: includes/class-aisite-search-chatbot-admin.php:536
 msgid "Uninstall Data Policy"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:536
+#: includes/class-aisite-search-chatbot-admin.php:551
 msgid "Chatbot Design"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:543
+#: includes/class-aisite-search-chatbot-admin.php:558
 msgid "Choose the floating chatbot design shown at the bottom right of the public site."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:553
+#: includes/class-aisite-search-chatbot-admin.php:568
 msgid "Saved Knowledge Management"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:554
+#: includes/class-aisite-search-chatbot-admin.php:569
 msgid "Review generalized question and answer pairs, manage approval status, and export or import CSV data from the dedicated Saved Knowledge Base screen."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:555
+#: includes/class-aisite-search-chatbot-admin.php:570
 msgid "Open Saved Knowledge Base"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:592
+#: includes/class-aisite-search-chatbot-admin.php:607
 msgid "Knowledge Base Editors"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:593
+#: includes/class-aisite-search-chatbot-admin.php:608
 msgid "Grant users who are not administrators access to create and edit entries on the Saved Knowledge Base screen only. Deleting entries and CSV import/export remain administrator-only actions."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:610
+#: includes/class-aisite-search-chatbot-admin.php:625
 msgid "— Administrator (full access)"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:615
+#: includes/class-aisite-search-chatbot-admin.php:630
 msgid "Save Knowledge Editors"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:626
-#: includes/class-aisite-search-chatbot-admin.php:687
-#: includes/class-aisite-search-chatbot-admin.php:728
+#: includes/class-aisite-search-chatbot-admin.php:641
+#: includes/class-aisite-search-chatbot-admin.php:703
+#: includes/class-aisite-search-chatbot-admin.php:744
 msgid "You do not have permission to perform this action."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:668
+#: includes/class-aisite-search-chatbot-admin.php:684
 msgid "Logs"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:669
+#: includes/class-aisite-search-chatbot-admin.php:685
 msgid "Settings"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:673
+#: includes/class-aisite-search-chatbot-admin.php:689
 msgid "AI Site Search Chatbot sections"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:762
+#: includes/class-aisite-search-chatbot-admin.php:790
 msgid "Plugin caches were cleared."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:763
+#: includes/class-aisite-search-chatbot-admin.php:791
 msgid "Chat logs were deleted."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:764
+#: includes/class-aisite-search-chatbot-admin.php:792
 msgid "Usage totals were deleted."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:765
+#: includes/class-aisite-search-chatbot-admin.php:793
 msgid "Chat logs and usage totals were deleted."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:766
+#: includes/class-aisite-search-chatbot-admin.php:794
 msgid "The delete action could not be completed."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:767
+#: includes/class-aisite-search-chatbot-admin.php:795
+msgid "The question was retried and answered. The log entry was updated."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:796
+msgid "The question was retried, but AI could not answer it. See the status of the log entry for the reason."
+msgstr ""
+
+#: includes/class-aisite-search-chatbot-admin.php:797
 msgid "Knowledge base editor access was updated."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:792
+#: includes/class-aisite-search-chatbot-admin.php:823
 msgid "AI Site Search Chatbot no longer supports the GitHub Models provider and now connects through WordPress Settings > Connectors instead of its own saved API keys. The AI provider was reset to OpenAI — please review the Settings tab and connect a provider."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:803
+#: includes/class-aisite-search-chatbot-admin.php:834
 msgid "Manage generalized question and answer pairs that can be approved for reuse. This screen is separate from the public chat logs."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:835
+#: includes/class-aisite-search-chatbot-admin.php:866
 msgid "Status / Actions"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:836
+#: includes/class-aisite-search-chatbot-admin.php:867
 msgid "Generalized Question"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:843
+#: includes/class-aisite-search-chatbot-admin.php:874
 msgid "Loading saved knowledge…"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:849
+#: includes/class-aisite-search-chatbot-admin.php:880
 msgid "Saved knowledge pages"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:851
+#: includes/class-aisite-search-chatbot-admin.php:882
 msgid "Previous"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:853
+#: includes/class-aisite-search-chatbot-admin.php:884
 msgid "Next"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:881
+#: includes/class-aisite-search-chatbot-admin.php:912
 msgid "Separate multiple IDs with commas. Hover a post to see its title, or click it to preview the content."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:914
+#: includes/class-aisite-search-chatbot-admin.php:945
 msgid "Close"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:936
+#: includes/class-aisite-search-chatbot-admin.php:967
 msgid "Recent Visitor Chat Logs"
 msgstr ""
 
 #. translators: %d: number of stored chat interactions.
-#: includes/class-aisite-search-chatbot-admin.php:937
+#: includes/class-aisite-search-chatbot-admin.php:968
 #, php-format
 msgid "The latest %d public chat interactions are stored here so you can review visitor questions and how the chatbot responded."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:943
+#: includes/class-aisite-search-chatbot-admin.php:974
 msgid "Displayed token counts are estimates. Actual provider-side usage or billing may differ."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:948
+#: includes/class-aisite-search-chatbot-admin.php:979
 msgid "Chat log status legend"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:958
+#: includes/class-aisite-search-chatbot-admin.php:989
 msgid "No public chat logs have been recorded yet."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:964
+#: includes/class-aisite-search-chatbot-admin.php:995
 msgid "Status / AI"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:965
+#: includes/class-aisite-search-chatbot-admin.php:996
 msgid "Details"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:966
+#: includes/class-aisite-search-chatbot-admin.php:997
 msgid "Visitor Message"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:967
+#: includes/class-aisite-search-chatbot-admin.php:998
 msgid "Reply"
 msgstr ""
 
 #. translators: %s: masked visitor IP address.
-#: includes/class-aisite-search-chatbot-admin.php:992
+#: includes/class-aisite-search-chatbot-admin.php:1023
 #, php-format
 msgid "IP: %s"
 msgstr ""
 
 #. translators: %d: number of referenced search result sources.
-#: includes/class-aisite-search-chatbot-admin.php:993
+#: includes/class-aisite-search-chatbot-admin.php:1024
 #, php-format
 msgid "Sources: %d"
 msgstr ""
 
 #. translators: %s: search terms used for this chat request.
-#: includes/class-aisite-search-chatbot-admin.php:994
+#: includes/class-aisite-search-chatbot-admin.php:1025
 #, php-format
 msgid "Search Terms: %s"
 msgstr ""
 
 #. translators: %s: saved knowledge base draft status.
-#: includes/class-aisite-search-chatbot-admin.php:996
+#: includes/class-aisite-search-chatbot-admin.php:1027
 #, php-format
 msgid "Knowledge Draft: %s"
 msgstr ""
 
 #. translators: %s: internal note about the knowledge base draft.
-#: includes/class-aisite-search-chatbot-admin.php:999
+#: includes/class-aisite-search-chatbot-admin.php:1030
 #, php-format
 msgid "Knowledge Note: %s"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1002
+#: includes/class-aisite-search-chatbot-admin.php:1033
 msgid "Knowledge candidate marked for privacy review."
 msgstr ""
 
 #. translators: 1: retry count, 2: date and time of the last retry.
-#: includes/class-aisite-search-chatbot-admin.php:1005
+#: includes/class-aisite-search-chatbot-admin.php:1036
 #, php-format
 msgid "Retried %1$d time(s), last at %2$s"
 msgstr ""
 
 #. translators: %s: the follow-up message exactly as the visitor typed it.
-#: includes/class-aisite-search-chatbot-admin.php:1016
+#: includes/class-aisite-search-chatbot-admin.php:1047
 #, php-format
 msgid "Follow-up input: %s"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1044
+#: includes/class-aisite-search-chatbot-admin.php:1075
 msgid "Today"
 msgstr ""
 
 #. translators: %d: number of AI requests.
-#: includes/class-aisite-search-chatbot-admin.php:1046
-#: includes/class-aisite-search-chatbot-admin.php:1052
+#: includes/class-aisite-search-chatbot-admin.php:1077
+#: includes/class-aisite-search-chatbot-admin.php:1083
 #, php-format
 msgid "Requests: %d"
 msgstr ""
 
 #. translators: %1$d: input token count, %2$d: output token count.
-#: includes/class-aisite-search-chatbot-admin.php:1047
-#: includes/class-aisite-search-chatbot-admin.php:1053
+#: includes/class-aisite-search-chatbot-admin.php:1078
+#: includes/class-aisite-search-chatbot-admin.php:1084
 #, php-format
 msgid "Input / Output: %1$d / %2$d"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1050
+#: includes/class-aisite-search-chatbot-admin.php:1081
 msgid "This Month"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1059
+#: includes/class-aisite-search-chatbot-admin.php:1090
 msgid "Last 30 Days Usage"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1060
+#: includes/class-aisite-search-chatbot-admin.php:1091
 msgid "This chart shows total tokens per day so you can spot configuration changes or unusual traffic quickly."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1062
+#: includes/class-aisite-search-chatbot-admin.php:1093
 msgid "Daily usage chart"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1069
+#: includes/class-aisite-search-chatbot-admin.php:1100
 msgid "Day"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1070
+#: includes/class-aisite-search-chatbot-admin.php:1101
 msgid "Requests"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1071
+#: includes/class-aisite-search-chatbot-admin.php:1102
 msgid "Input Tokens"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1072
+#: includes/class-aisite-search-chatbot-admin.php:1103
 msgid "Output Tokens"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1073
+#: includes/class-aisite-search-chatbot-admin.php:1104
 msgid "Total Tokens"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1079
+#: includes/class-aisite-search-chatbot-admin.php:1110
 msgid "No usage totals have been recorded yet."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1104
+#: includes/class-aisite-search-chatbot-admin.php:1135
 msgid "Delete Logs Only"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1105
+#: includes/class-aisite-search-chatbot-admin.php:1136
 msgid "Delete Usage Only"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1106
+#: includes/class-aisite-search-chatbot-admin.php:1137
 msgid "Delete Logs and Usage"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1109
+#: includes/class-aisite-search-chatbot-admin.php:1140
 msgid "Remove the stored visitor chat history while keeping daily usage totals."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1110
+#: includes/class-aisite-search-chatbot-admin.php:1141
 msgid "Remove the daily usage totals while keeping detailed visitor chat logs."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1111
+#: includes/class-aisite-search-chatbot-admin.php:1142
 msgid "Remove both the visitor chat history and the aggregated usage totals."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1115
+#: includes/class-aisite-search-chatbot-admin.php:1146
 msgid "Delete Stored Data"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1116
+#: includes/class-aisite-search-chatbot-admin.php:1147
 msgid "Use these actions when you want to clear logs or usage totals without uninstalling the plugin."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1117
+#: includes/class-aisite-search-chatbot-admin.php:1148
 msgid "Clear cached AI replies and transient state for fresh verification?"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1120
+#: includes/class-aisite-search-chatbot-admin.php:1151
 msgid "Clear Plugin Cache"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1121
+#: includes/class-aisite-search-chatbot-admin.php:1152
 msgid "Remove cached AI replies and transient usage state so the next chat sends fresh provider requests."
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1125
+#: includes/class-aisite-search-chatbot-admin.php:1156
 msgid "This delete action cannot be undone. Continue?"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1161
+#: includes/class-aisite-search-chatbot-admin.php:1192
 msgid "Show full text"
 msgstr ""
 
 #. translators: %d: number of AI requests for this chat log entry.
-#: includes/class-aisite-search-chatbot-admin.php:1184
+#: includes/class-aisite-search-chatbot-admin.php:1215
 #, php-format
 msgid "AI Requests: %d"
 msgstr ""
 
 #. translators: %1$d: estimated input token count, %2$d: estimated output token count.
-#: includes/class-aisite-search-chatbot-admin.php:1195
+#: includes/class-aisite-search-chatbot-admin.php:1226
 #, php-format
 msgid "Chat Token Estimate: in %1$d / out %2$d"
 msgstr ""
 
 #. translators: %1$d: input token count, %2$d: output token count.
-#: includes/class-aisite-search-chatbot-admin.php:1197
+#: includes/class-aisite-search-chatbot-admin.php:1228
 #, php-format
 msgid "Chat Tokens: in %1$d / out %2$d"
 msgstr ""
 
 #. translators: %1$d: input character count, %2$d: output character count.
-#: includes/class-aisite-search-chatbot-admin.php:1200
+#: includes/class-aisite-search-chatbot-admin.php:1231
 #, php-format
 msgid "Chat Characters: in %1$d / out %2$d"
 msgstr ""
 
 #. translators: %d: number of thinking tokens used.
-#: includes/class-aisite-search-chatbot-admin.php:1203
+#: includes/class-aisite-search-chatbot-admin.php:1234
 #, php-format
 msgid "Thinking Tokens: %d"
 msgstr ""
 
 #. translators: %1$d: cache creation token count, %2$d: cache read token count.
-#: includes/class-aisite-search-chatbot-admin.php:1207
+#: includes/class-aisite-search-chatbot-admin.php:1238
 #, php-format
 msgid "Cache Tokens: create %1$d / read %2$d"
 msgstr ""
 
 #. translators: %s: breakdown of actual vs. estimated usage sources.
-#: includes/class-aisite-search-chatbot-admin.php:1210
+#: includes/class-aisite-search-chatbot-admin.php:1241
 #, php-format
 msgid "Usage Sources: %s"
 msgstr ""
 
 #. translators: %s: list of AI providers used for this chat request.
-#: includes/class-aisite-search-chatbot-admin.php:1214
+#: includes/class-aisite-search-chatbot-admin.php:1245
 #, php-format
 msgid "Providers: %s"
 msgstr ""
 
 #. translators: %s: list of internal AI processing steps used.
-#: includes/class-aisite-search-chatbot-admin.php:1219
+#: includes/class-aisite-search-chatbot-admin.php:1250
 #, php-format
 msgid "AI Steps: %s"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1231
+#: includes/class-aisite-search-chatbot-admin.php:1262
 msgid "actual"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1232
+#: includes/class-aisite-search-chatbot-admin.php:1263
 msgid "estimated"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1233
+#: includes/class-aisite-search-chatbot-admin.php:1264
 msgid "unavailable"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1294
+#: includes/class-aisite-search-chatbot-admin.php:1325
 msgid "Route"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1295
+#: includes/class-aisite-search-chatbot-admin.php:1326
 msgid "Knowledge Match"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1296
+#: includes/class-aisite-search-chatbot-admin.php:1327
 msgid "Answer"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1297
+#: includes/class-aisite-search-chatbot-admin.php:1328
 msgid "Site Guidance"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1298
+#: includes/class-aisite-search-chatbot-admin.php:1329
 msgid "Knowledge Draft"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1339
+#: includes/class-aisite-search-chatbot-admin.php:1370
 msgid "Draft saved"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1340
+#: includes/class-aisite-search-chatbot-admin.php:1371
 msgid "Draft updated"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1341
+#: includes/class-aisite-search-chatbot-admin.php:1372
 msgid "Approved entry kept"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1342
+#: includes/class-aisite-search-chatbot-admin.php:1373
 msgid "Existing entry kept"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1343
+#: includes/class-aisite-search-chatbot-admin.php:1374
 msgid "Draft not saved"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1344
+#: includes/class-aisite-search-chatbot-admin.php:1375
 msgid "Draft evaluation failed"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1345
+#: includes/class-aisite-search-chatbot-admin.php:1376
 msgid "Draft saving disabled"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1346
+#: includes/class-aisite-search-chatbot-admin.php:1377
 msgid "Draft created for manual answer"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1360
+#: includes/class-aisite-search-chatbot-admin.php:1391
 msgid "AI Reply"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1365
+#: includes/class-aisite-search-chatbot-admin.php:1396
 msgid "AI Matched Knowledge"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1370
+#: includes/class-aisite-search-chatbot-admin.php:1401
 msgid "Cached Reply"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1375
+#: includes/class-aisite-search-chatbot-admin.php:1406
 msgid "Saved Knowledge Reply"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1380
-#: includes/class-aisite-search-chatbot-admin.php:1385
+#: includes/class-aisite-search-chatbot-admin.php:1411
+#: includes/class-aisite-search-chatbot-admin.php:1416
 msgid "AI Limit Hit"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1390
+#: includes/class-aisite-search-chatbot-admin.php:1421
 msgid "Rejected Before AI"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1395
+#: includes/class-aisite-search-chatbot-admin.php:1426
 msgid "Spam Blocked"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1400
+#: includes/class-aisite-search-chatbot-admin.php:1431
 msgid "No Search Match"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1405
-#: includes/class-aisite-search-chatbot-admin.php:1410
+#: includes/class-aisite-search-chatbot-admin.php:1436
+#: includes/class-aisite-search-chatbot-admin.php:1441
 msgid "AI Error Fallback"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1415
+#: includes/class-aisite-search-chatbot-admin.php:1446
 msgid "Search Only"
 msgstr ""
 
-#: includes/class-aisite-search-chatbot-admin.php:1420
+#: includes/class-aisite-search-chatbot-admin.php:1451
 msgid "Other"
 msgstr ""
 
