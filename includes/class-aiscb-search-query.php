@@ -554,7 +554,18 @@ final class AISCB_Search_Query {
 			}
 		);
 
-		return self::prune_search_queries( $normalized_queries );
+		// Words such as "page" match unrelated posts, and being short they would be
+		// searched first. Use them only when the message has nothing more specific.
+		$specific_queries = array_values(
+			array_filter(
+				$normalized_queries,
+				static function ( string $query ): bool {
+					return ! self::is_noise_search_query( $query ) && 1 !== preg_match( '/^(?:ページ|サイト|記事|フォーム|内容|情報|方法|場所|pages?|sites?|articles?|information)$/iu', $query );
+				}
+			)
+		);
+
+		return self::prune_search_queries( empty( $specific_queries ) ? $normalized_queries : $specific_queries );
 	}
 
 	/**

@@ -367,7 +367,7 @@ final class AISCB_Knowledge_Sources {
 		$is_published     = 'publish' === $post->post_status;
 		$view_url         = $is_published ? get_permalink( $post ) : get_preview_post_link( $post );
 		$edit_url         = current_user_can( 'edit_post', $id ) ? get_edit_post_link( $post, 'raw' ) : '';
-		$content          = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( do_shortcode( (string) $post->post_content ) ) ) );
+		$content          = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( AISCB_Content::strip_unregistered_shortcodes( do_shortcode( (string) $post->post_content ) ) ) ) );
 		$content_limit    = 2000;
 
 		if ( AISCB_Text::unicode_length( $content ) > $content_limit ) {

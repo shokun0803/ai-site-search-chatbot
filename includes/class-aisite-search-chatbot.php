@@ -34,7 +34,7 @@ final class AISite_Search_Chatbot {
 	const SEARCH_SUGGESTION_POOL_TRANSIENT  = 'aiscb_search_suggestion_pool';
 	const META_TEXT_LIMIT                   = 2000;
 	const SHORTCODE_TEXT_META_KEY           = '_aiscb_shortcode_text';
-	const SHORTCODE_TEXT_VERSION            = 2;
+	const SHORTCODE_TEXT_VERSION            = 3;
 	const SHORTCODE_TEXT_TTL                = 12 * HOUR_IN_SECONDS;
 	const SHORTCODE_TEXT_LIMIT              = 20000;
 	const SHORTCODE_SEARCH_CANDIDATE_LIMIT  = 100;

@@ -137,7 +137,7 @@ final class AISCB_Content {
 				}
 			}
 
-			$text = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $trimmed ) ) );
+			$text = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( self::strip_unregistered_shortcodes( $trimmed ) ) ) );
 
 			return ( '' === $text || preg_match( '#^(https?:)?//\S+$#i', $text ) ) ? array() : array( $text );
 		}
@@ -320,6 +320,41 @@ final class AISCB_Content {
 	}
 
 	/**
+	 * Removes shortcode tags that nothing handles, which WordPress leaves in the
+	 * page as they are. This happens when the plugin that adds them is inactive.
+	 * Text between an opening and a closing tag is kept, and so are code
+	 * examples and ordinary text in brackets such as "[note]".
+	 *
+	 * @param string $html Rendered HTML.
+	 * @return string
+	 */
+	public static function strip_unregistered_shortcodes( string $html ): string {
+		if ( false === strpos( $html, '[' ) ) {
+			return $html;
+		}
+
+		preg_match_all( '~\[/([a-z][a-z0-9_-]*)\]~i', $html, $closing_tags );
+		$closed_names = array_flip( $closing_tags[1] );
+		$stripped     = preg_replace_callback(
+			'~(?:<(pre|code)\b.*?</\1>|<!--.*?-->|<[^>]*>|\[\[[^\[\]]*\]\])(*SKIP)(*FAIL)|([a-z0-9_$\]]?)\[(/?)([a-z][a-z0-9_-]*)(\s[^\[\]<>]*)?/?\]~isu',
+			static function ( array $matches ) use ( $closed_names ): string {
+				$name       = $matches[4];
+				$has_values = isset( $matches[5] ) && 1 === preg_match( '/[\w-]\s*=\s*\S/u', $matches[5] );
+				// An underscore name alone may also be code, such as $row[user_name].
+				$is_shortcode = '/' === $matches[3]
+					|| $has_values
+					|| isset( $closed_names[ $name ] )
+					|| ( '' === $matches[2] && 1 === preg_match( '/^[a-z0-9]+(?:_[a-z0-9]+)+$/', $name ) );
+
+				return $is_shortcode && ! shortcode_exists( $name ) ? $matches[2] . ' ' : $matches[0];
+			},
+			$html
+		);
+
+		return is_string( $stripped ) ? $stripped : $html;
+	}
+
+	/**
 	 * Runs a callback that outputs post HTML as a logged-out visitor with the
 	 * post set up as the current one, and returns the result as plain text.
 	 *
@@ -355,9 +390,9 @@ final class AISCB_Content {
 			}
 		}
 
-		$text = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = html_entity_decode( wp_strip_all_tags( self::strip_unregistered_shortcodes( (string) $html ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// "the_content" curls quotes; undo it so the text matches what visitors type.
-		return trim( str_replace( array( '‘', '’', '“', '”' ), array( "'", "'", '"', '"' ), $text ) );
+		return trim( str_replace( array( '‘', '’', '′', '“', '”', '″' ), array( "'", "'", "'", '"', '"', '"' ), $text ) );
 	}
 }
