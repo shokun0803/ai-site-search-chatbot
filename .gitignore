@@ -47,3 +47,8 @@ coverage/
 *.bak
 *.orig
 *.rej
+
+# Local development notes
+CLAUDE.md
+CLAUDE.local.md
+.claude/
