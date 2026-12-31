@@ -4,7 +4,7 @@ Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,12 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 3. Saved Knowledge Base review screen with approval status and CSV export/import.
 
 == Changelog ==
+
+= 1.3.4 =
+* Fixed deleting saved knowledge moving the cursor to the new entry form, which made it hard to delete several entries in a row and cleared unsaved text.
+* Fixed answers written under the old system prompt or number of sources being shown for up to six hours after the settings changed.
+* Corrected the description of the data kept or deleted on uninstall.
+* Split the main class into smaller files and followed the WordPress Coding Standards. Settings and saved data are unchanged.
 
 = 1.3.3 =
 * Security: logged-in users could be shown content from password protected posts in search results and answers. These posts are now never used.
@@ -230,6 +236,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 * Added general site-guidance answers, an admin chat log viewer, AI reply rate limits, the Google Gemini provider, and Gutenberg block support.
 
 == Upgrade Notice ==
+
+= 1.3.4 =
+Makes it easy to delete several knowledge entries in a row, and applies system prompt changes to answers right away. No settings changes are required.
 
 = 1.3.3 =
 Security release; update soon. If you use password protected posts, review saved knowledge entries for their content after updating. If your site is behind a proxy, choose its header under Trusted Proxy Header.
