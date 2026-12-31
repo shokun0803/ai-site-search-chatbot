@@ -4,7 +4,7 @@ Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,6 +53,8 @@ Data is sent only when a visitor submits a question in the chat widget, or when 
 * The site name, tagline, and a few public post titles, for general questions about the site.
 * For the Saved Knowledge Base, the question, the generated answer, and the matching search results, used to create or select reusable entries.
 
+When a visitor asks a question, WordPress may also contact the provider to confirm that the connection works. That check contains no visitor data, and its result is reused for a few minutes.
+
 Visitor IP addresses, cookies, and account details are not sent to the provider. See the relevant provider's terms of service and privacy policy for details on how your visitors' questions are processed once sent to that provider:
 
 * OpenAI: [https://openai.com/policies/](https://openai.com/policies/)
@@ -96,6 +98,10 @@ No. If you have never changed the system prompt, it follows the bundled default 
 
 Yes, but only the custom field keys you list under **Custom Fields to Search** (none by default). Custom fields may contain non-public data, and anything searched can appear in answers to any visitor, so list only fields that hold public information such as product names or prices.
 
+= Can the chatbot reveal members-only content? =
+
+It reads each post as a visitor who is not logged in would see it, and never uses password protected, private, or unpublished posts. Text that a membership plugin hides through the standard content filter stays hidden. Some plugins restrict pages in other ways, so test with a members-only page before going live. To keep a post out entirely, return false from the `aiscb_is_post_searchable` filter, which receives the post as its second argument.
+
 = Where can I place the chat widget manually? =
 
 Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot block in the block editor. Both support an optional `theme` attribute (`business` or `cute`), and the shortcode also supports `title` and `greeting` attributes.
@@ -107,6 +113,19 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 3. Saved Knowledge Base review screen with approval status and CSV export/import.
 
 == Changelog ==
+
+= 1.3.3 =
+* Security: logged-in users could be shown content from password protected posts in search results and answers. These posts are now never used.
+* Security: while the chatbot is turned off, direct requests to the chat endpoint are refused and no longer use AI.
+* Post text is now always read as a visitor who is not logged in would see it, so content hidden by membership plugins through the standard content filter is not used. Post types excluded from site search are left out as well.
+* Added the aiscb_is_post_searchable filter to exclude individual posts, and the aiscb_searchable_post_types filter to change which post types are searched.
+* Added a "Trusted Proxy Header" setting to choose the one header the visitor IP is read from. Sites that had turned on the earlier setting keep its behavior until they choose a header.
+* Visitor IP addresses are now stored in masked form only, and those already in the chat log are masked.
+* Cells in the CSV export can no longer run as formulas in a spreadsheet. CSV files exported by earlier versions can still be imported.
+* Knowledge editors can no longer preview password protected posts they are not allowed to edit.
+* Added suggested text for the site's privacy policy.
+* Fixed a connection check to the AI provider that ran on every page showing the chat widget and slowed it down.
+* Fixed text length being measured in bytes. Questions in Japanese and similar languages were limited to about 166 characters instead of 500, and long answers sometimes could not be saved to the log or knowledge base.
 
 = 1.3.2 =
 * Fixed approved knowledge entries being ignored on sites with more than 100 of them. Only the 100 most recently updated entries were compared with a question; now all of them are. At most five candidates are still sent to the AI.
@@ -211,6 +230,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 * Added general site-guidance answers, an admin chat log viewer, AI reply rate limits, the Google Gemini provider, and Gutenberg block support.
 
 == Upgrade Notice ==
+
+= 1.3.3 =
+Security release; update soon. If you use password protected posts, review saved knowledge entries for their content after updating. If your site is behind a proxy, choose its header under Trusted Proxy Header.
 
 = 1.3.2 =
 Fixes saved knowledge being ignored and left out of CSV exports on sites with more than 100 entries. If you keep a CSV export as a backup, export it again after updating.
