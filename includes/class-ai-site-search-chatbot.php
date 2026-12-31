@@ -712,17 +712,28 @@ final class AISite_Search_Chatbot {
 
 		$provider = self::get_valid_provider( (string) ( $settings['ai_provider'] ?? $defaults['ai_provider'] ) );
 		$settings['ai_provider'] = $provider;
-		$settings['provider_connected'] = self::is_provider_connector_configured( $provider );
 
 		return $settings;
 	}
 
+	/**
+	 * Whether AI can be used. The check itself calls the provider's API, so the
+	 * result is kept for a few minutes instead of being repeated for each chat.
+	 */
 	private static function has_active_provider_credential( array $settings ): bool {
 		$provider = self::get_valid_provider( (string) ( $settings['ai_provider'] ?? 'openai' ) );
+		$cache_key = 'aiscb_provider_ready_' . $provider;
+		$cached = get_transient( $cache_key );
 
-		return self::is_provider_connector_configured( $provider );
+		if ( in_array( $cached, array( 'yes', 'no' ), true ) ) {
+			return 'yes' === $cached;
+		}
+
+		$is_ready = self::is_provider_connector_configured( $provider );
+		set_transient( $cache_key, $is_ready ? 'yes' : 'no', $is_ready ? 5 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS );
+
+		return $is_ready;
 	}
-
 
 	public static function get_settings(): array {
 		$settings = self::get_raw_settings();
