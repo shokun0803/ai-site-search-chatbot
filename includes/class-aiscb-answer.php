@@ -213,7 +213,7 @@ final class AISCB_Answer {
 			return array(
 				'answer'     => (string) $reused_knowledge['entry']['answer_generalized'],
 				'used_ai'    => ! empty( $reused_knowledge['used_ai_selection'] ),
-				'sources'    => self::build_sources( $results, $max_sources, (string) $reused_knowledge['entry']['answer_generalized'] ),
+				'sources'    => self::build_knowledge_sources( $reused_knowledge['entry']['source_post_ids'], $max_sources ),
 				'log_status' => ! empty( $reused_knowledge['used_ai_selection'] ) ? 'ai-knowledge-reused' : 'knowledge-reused',
 			);
 		}
@@ -475,6 +475,30 @@ final class AISCB_Answer {
 		$notice = __( 'To keep the service stable, detailed AI replies are temporarily paused for this connection. Please wait a bit and try again.', 'ai-site-search-chatbot' );
 
 		return $answer . "\n" . $notice;
+	}
+
+	/**
+	 * Lists the source posts of a saved knowledge entry, in the order the editor
+	 * gave. The search results are not used, because the editor may have removed
+	 * some of them from the entry on purpose.
+	 *
+	 * @param int[] $source_post_ids Source post IDs of the entry.
+	 * @param int   $max_sources     Highest number of sources.
+	 * @return array
+	 */
+	private static function build_knowledge_sources( array $source_post_ids, int $max_sources ): array {
+		$sources = array();
+
+		foreach ( array_slice( AISCB_Knowledge_Sources::get_available_source_post_ids( $source_post_ids ), 0, $max_sources ) as $post_id ) {
+			$post      = get_post( $post_id );
+			$sources[] = array(
+				'title'   => get_the_title( $post ),
+				'url'     => get_permalink( $post ),
+				'excerpt' => AISCB_Content::get_visitor_excerpt( $post ),
+			);
+		}
+
+		return $sources;
 	}
 
 	/**
