@@ -4,7 +4,7 @@ Tags: chatbot, ai, search, faq, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,12 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 
 == Changelog ==
 
+= 1.3.2 =
+* Fixed approved knowledge entries being ignored on sites with more than 100 of them. Only the 100 most recently updated entries were compared with a question; now all of them are. At most five candidates are still sent to the AI.
+* Fixed the knowledge base CSV export leaving out every entry after the first 100.
+* The Saved Knowledge Base list now has pagination, with 20 entries per page. Previously only the newest 100 entries could be shown.
+* Resolved the remaining Plugin Check warnings, including a call to load_plugin_textdomain() that WordPress no longer needs.
+
 = 1.3.1 =
 * Chat history is now kept in sessionStorage instead of localStorage, so a conversation is no longer restored after the browser is closed and reopened or in a new tab. It is still restored when moving between pages in the same tab. Histories left in localStorage by earlier versions are removed.
 * The frontend script and stylesheet URLs now include the file modification time, so browsers load updated files instead of cached copies.
@@ -205,6 +211,9 @@ Use the `[ai_site_search_chatbot]` shortcode, or add the AI Site Search Chatbot 
 * Added general site-guidance answers, an admin chat log viewer, AI reply rate limits, the Google Gemini provider, and Gutenberg block support.
 
 == Upgrade Notice ==
+
+= 1.3.2 =
+Fixes saved knowledge being ignored and left out of CSV exports on sites with more than 100 entries. If you keep a CSV export as a backup, export it again after updating.
 
 = 1.3.1 =
 Chat conversations are no longer restored after the browser is closed. No settings changes are required.
