@@ -10,10 +10,28 @@ final class AISite_Search_Chatbot_Admin {
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register_admin_menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_content' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_post_aiscb_delete_data', array( __CLASS__, 'handle_delete_data_action' ) );
 		add_action( 'admin_post_aiscb_clear_cache', array( __CLASS__, 'handle_clear_cache_action' ) );
 		add_action( 'admin_post_aiscb_update_knowledge_editors', array( __CLASS__, 'handle_update_knowledge_editors_action' ) );
+	}
+
+	/**
+	 * Suggests text for the site's privacy policy, as the Plugin Handbook asks
+	 * of plugins that store visitor data or pass it to an external service.
+	 */
+	public static function add_privacy_policy_content(): void {
+		$paragraphs = array(
+			__( 'When you ask the chatbot a question, your question and the most recent messages of the same conversation are sent to the AI service this site uses, together with excerpts of public pages on this site, to write an answer. Your IP address is not sent to the AI service.', 'ai-site-search-chatbot' ),
+			__( 'This site keeps the most recent 50 questions and answers with the time and a shortened IP address, so that it can improve its answers. Generalized questions and answers may also be saved for reuse.', 'ai-site-search-chatbot' ),
+			__( 'To prevent abuse, a one-way hash of your IP address is kept for up to one hour. The conversation itself is kept only in your browser tab and is removed when you close it.', 'ai-site-search-chatbot' ),
+		);
+
+		wp_add_privacy_policy_content(
+			__( 'AI Site Search Chatbot', 'ai-site-search-chatbot' ),
+			'<p class="privacy-policy-tutorial">' . esc_html__( 'Name the AI provider you connected under Settings > Connectors and link to its privacy policy.', 'ai-site-search-chatbot' ) . '</p><p>' . implode( '</p><p>', array_map( 'esc_html', $paragraphs ) ) . '</p>'
+		);
 	}
 
 	public static function register_admin_menu(): void {
@@ -378,13 +396,26 @@ final class AISite_Search_Chatbot_Admin {
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><?php echo esc_html( __( 'Trust Proxy Headers', 'ai-site-search-chatbot' ) ); ?></th>
+						<th scope="row"><label for="aiscb_trusted_proxy_header"><?php echo esc_html( __( 'Trusted Proxy Header', 'ai-site-search-chatbot' ) ); ?></label></th>
 						<td>
-							<label for="aiscb_trust_proxy_headers">
-								<input type="checkbox" id="aiscb_trust_proxy_headers" name="<?php echo esc_attr( AISite_Search_Chatbot::OPTION_KEY ); ?>[trust_proxy_headers]" value="1" <?php checked( ! empty( $settings['trust_proxy_headers'] ) ); ?> />
-								<?php echo esc_html( __( 'This site sits behind a trusted reverse proxy or CDN (e.g. Cloudflare, nginx, a load balancer).', 'ai-site-search-chatbot' ) ); ?>
-							</label>
-							<p class="description"><?php echo esc_html( __( 'When enabled, the visitor IP used for rate limiting is read from forwarded headers (CF-Connecting-IP, X-Real-IP, X-Forwarded-For). Only enable this if a trusted proxy sets those headers; otherwise visitors could spoof them to bypass rate limits. Leave disabled if visitors connect directly to WordPress.', 'ai-site-search-chatbot' ) ); ?></p>
+							<?php
+							$proxy_headers = array(
+								''                 => __( 'None (visitors connect directly)', 'ai-site-search-chatbot' ),
+								'cf-connecting-ip' => __( 'Cloudflare (CF-Connecting-IP)', 'ai-site-search-chatbot' ),
+								'x-real-ip'        => 'X-Real-IP',
+								'x-forwarded-for'  => 'X-Forwarded-For',
+							);
+
+							if ( 'auto' === $settings['trusted_proxy_header'] ) {
+								$proxy_headers['auto'] = __( 'Any of these (earlier setting, not recommended)', 'ai-site-search-chatbot' );
+							}
+							?>
+							<select id="aiscb_trusted_proxy_header" name="<?php echo esc_attr( AISite_Search_Chatbot::OPTION_KEY ); ?>[trusted_proxy_header]">
+								<?php foreach ( $proxy_headers as $proxy_header => $proxy_label ) : ?>
+									<option value="<?php echo esc_attr( $proxy_header ); ?>" <?php selected( $settings['trusted_proxy_header'], $proxy_header ); ?>><?php echo esc_html( $proxy_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p class="description"><?php echo esc_html( __( 'The header the visitor IP used for rate limiting is read from. Choose one only if the site is behind a proxy or CDN that always overwrites that header; otherwise visitors could fake it to bypass the limits.', 'ai-site-search-chatbot' ) ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -880,7 +911,7 @@ final class AISite_Search_Chatbot_Admin {
 									</td>
 									<td class="aiscb-log-table__time">
 										<div><?php echo esc_html( $timestamp ? wp_date( 'Y-m-d H:i:s', $timestamp ) : '-' ); ?></div>
-										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: masked visitor IP address. */ __( 'IP: %s', 'ai-site-search-chatbot' ), self::mask_ip_address( isset( $log['ip'] ) ? (string) $log['ip'] : '' ) ) ); ?></div>
+										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: masked visitor IP address. */ __( 'IP: %s', 'ai-site-search-chatbot' ), AISite_Search_Chatbot::mask_ip_address( isset( $log['ip'] ) ? (string) $log['ip'] : '' ) ) ); ?></div>
 										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %d: number of referenced search result sources. */ __( 'Sources: %d', 'ai-site-search-chatbot' ), isset( $log['source_count'] ) ? absint( $log['source_count'] ) : 0 ) ); ?></div>
 										<div class="aiscb-log-meta"><?php echo esc_html( sprintf( /* translators: %s: search terms used for this chat request. */ __( 'Search Terms: %s', 'ai-site-search-chatbot' ), self::format_search_queries( isset( $log['search_queries'] ) && is_array( $log['search_queries'] ) ? $log['search_queries'] : array() ) ) ); ?></div>
 										<?php if ( ! empty( $log['knowledge_candidate_status'] ) ) : ?>
@@ -1027,13 +1058,13 @@ final class AISite_Search_Chatbot_Admin {
 			return;
 		}
 
-		if ( strlen( $text ) <= 180 ) {
+		if ( mb_strlen( $text, 'UTF-8' ) <= 180 ) {
 			printf( '<div class="aiscb-log-text">%s</div>', esc_html( $text ) );
 
 			return;
 		}
 
-		printf( '<div class="aiscb-log-text">%s</div>', esc_html( substr( $text, 0, 180 ) . '...' ) );
+		printf( '<div class="aiscb-log-text">%s</div>', esc_html( mb_substr( $text, 0, 180, 'UTF-8' ) . '...' ) );
 		?>
 		<details class="aiscb-log-details">
 			<summary><?php echo esc_html( __( 'Show full text', 'ai-site-search-chatbot' ) ); ?></summary>
@@ -1259,30 +1290,5 @@ final class AISite_Search_Chatbot_Admin {
 				'tone'  => 'muted',
 			),
 		);
-	}
-
-	private static function mask_ip_address( string $ip_address ): string {
-		if ( '' === $ip_address ) {
-			return '-';
-		}
-
-		if ( false !== strpos( $ip_address, ':' ) ) {
-			$parts = explode( ':', $ip_address );
-
-			if ( count( $parts ) > 2 ) {
-				return implode( ':', array_slice( $parts, 0, 2 ) ) . ':*';
-			}
-		}
-
-		if ( false !== strpos( $ip_address, '.' ) ) {
-			$parts = explode( '.', $ip_address );
-
-			if ( 4 === count( $parts ) ) {
-				$parts[3] = '*';
-				return implode( '.', $parts );
-			}
-		}
-
-		return $ip_address;
 	}
 }

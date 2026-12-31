@@ -119,6 +119,7 @@ final class AISite_Search_Chatbot {
 	const SHORTCODE = 'ai_site_search_chatbot';
 	const CHAT_LOG_OPTION = 'aiscb_chat_logs';
 	const CHAT_LOG_LIMIT = 50;
+	const MESSAGE_LENGTH_LIMIT = 500;
 	// Number of earlier chat messages (visitor questions and assistant answers
 	// each count as one) sent as context. The minimum keeps follow-ups to a
 	// clarifying question working; the maximum caps token use.
@@ -128,6 +129,7 @@ final class AISite_Search_Chatbot {
 	const SEARCH_SUGGESTION_POOL_TRANSIENT = 'aiscb_search_suggestion_pool';
 	const META_TEXT_LIMIT = 2000;
 	const SHORTCODE_TEXT_META_KEY = '_aiscb_shortcode_text';
+	const SHORTCODE_TEXT_VERSION = 2;
 	const SHORTCODE_TEXT_TTL = 12 * HOUR_IN_SECONDS;
 	const SHORTCODE_TEXT_LIMIT = 20000;
 	const SHORTCODE_SEARCH_CANDIDATE_LIMIT = 100;
@@ -500,7 +502,7 @@ final class AISite_Search_Chatbot {
 			'ai_limit_window_10m' => 8,
 			'ai_limit_window_1h'  => 24,
 			'ai_limit_global_daily' => 500,
-			'trust_proxy_headers' => 0,
+			'trusted_proxy_header' => '',
 			'widget_enabled'      => 0,
 			'widget_display_mode' => 'all-pages',
 			'widget_theme'        => 'business',
@@ -700,6 +702,12 @@ final class AISite_Search_Chatbot {
 
 	private static function normalize_runtime_settings( array $settings ): array {
 		$defaults = self::default_settings();
+
+		// Before 1.3.3 this was a single on/off setting for every header.
+		if ( ! isset( $settings['trusted_proxy_header'] ) && ! empty( $settings['trust_proxy_headers'] ) ) {
+			$settings['trusted_proxy_header'] = 'auto';
+		}
+
 		$settings = wp_parse_args( $settings, $defaults );
 
 		$provider = self::get_valid_provider( (string) ( $settings['ai_provider'] ?? $defaults['ai_provider'] ) );
@@ -714,6 +722,7 @@ final class AISite_Search_Chatbot {
 
 		return self::is_provider_connector_configured( $provider );
 	}
+
 
 	public static function get_settings(): array {
 		$settings = self::get_raw_settings();
@@ -784,7 +793,7 @@ final class AISite_Search_Chatbot {
 			'ai_limit_window_10m' => isset( $input['ai_limit_window_10m'] ) ? max( 1, min( 30, absint( $input['ai_limit_window_10m'] ) ) ) : $defaults['ai_limit_window_10m'],
 			'ai_limit_window_1h'  => isset( $input['ai_limit_window_1h'] ) ? max( 1, min( 100, absint( $input['ai_limit_window_1h'] ) ) ) : $defaults['ai_limit_window_1h'],
 			'ai_limit_global_daily' => isset( $input['ai_limit_global_daily'] ) ? max( 0, min( 100000, absint( $input['ai_limit_global_daily'] ) ) ) : $defaults['ai_limit_global_daily'],
-			'trust_proxy_headers' => isset( $input['trust_proxy_headers'] ) ? 1 : 0,
+			'trusted_proxy_header' => self::sanitize_trusted_proxy_header( $input['trusted_proxy_header'] ?? '' ),
 			'widget_enabled'      => isset( $input['widget_enabled'] ) ? 1 : 0,
 			'widget_display_mode' => $widget_display_mode,
 			'widget_theme'        => $widget_theme,
@@ -820,6 +829,16 @@ final class AISite_Search_Chatbot {
 		}
 
 		return array_keys( $keys );
+	}
+
+	/**
+	 * Proxy headers the visitor IP can be read from. "auto" is the behavior of
+	 * versions before 1.3.3, kept only for sites that had turned it on.
+	 */
+	public static function sanitize_trusted_proxy_header( $value ): string {
+		$value = is_scalar( $value ) ? sanitize_key( (string) $value ) : '';
+
+		return in_array( $value, array( 'cf-connecting-ip', 'x-real-ip', 'x-forwarded-for', 'auto' ), true ) ? $value : '';
 	}
 
 	public static function clamp_conversation_history_messages( int $count ): int {
@@ -967,7 +986,7 @@ final class AISite_Search_Chatbot {
 								return false;
 							}
 
-							return strlen( $trimmed ) <= 500;
+							return self::unicode_length( $trimmed ) <= self::MESSAGE_LENGTH_LIMIT;
 						},
 					),
 					'history' => array(
@@ -1337,7 +1356,7 @@ final class AISite_Search_Chatbot {
 		}
 
 		fwrite( $stream, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		fputcsv( $stream, array( 'export_uid', 'status', 'question_generalized', 'answer_generalized', 'source_post_ids', 'matching_method_hint', 'updated_at' ) );
+		self::write_csv_row( $stream, array( 'export_uid', 'status', 'question_generalized', 'answer_generalized', 'source_post_ids', 'matching_method_hint', 'updated_at' ) );
 
 		$page = 1;
 
@@ -1351,7 +1370,7 @@ final class AISite_Search_Chatbot {
 			);
 
 			foreach ( $entries['items'] as $entry ) {
-				fputcsv(
+				self::write_csv_row(
 					$stream,
 					array(
 						$entry['export_uid'],
@@ -1375,27 +1394,69 @@ final class AISite_Search_Chatbot {
 		return is_string( $content ) ? $content : '';
 	}
 
-	private static function import_knowledge_base_from_csv( string $csv_content ): array {
-		$csv_content = preg_replace( '/^\xEF\xBB\xBF/', '', $csv_content );
-		// php://temp is an in-memory stream, not real filesystem I/O, so WP_Filesystem does not apply here.
-		$stream = fopen( 'php://temp', 'r+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+	/**
+	 * Writes a CSV row that is safe to open in a spreadsheet. Questions come from
+	 * visitors, and a cell starting with one of these characters would run as a
+	 * formula, so it gets a leading apostrophe that the import removes again.
+	 */
+	private static function write_csv_row( $stream, array $cells ): void {
+		$cells = array_map(
+			static function ( $cell ): string {
+				$cell = (string) $cell;
 
-		if ( false === $stream ) {
-			return array(
-				'created' => 0,
-				'updated' => 0,
-				'errors' => array( __( 'Could not open the CSV import stream.', 'ai-site-search-chatbot' ) ),
-			);
+				return preg_match( "/^'*[=+\\-@\\t\\r＝＋－＠]/u", $cell ) ? "'" . $cell : $cell;
+			},
+			$cells
+		);
+
+		// An empty escape character keeps quotes after a backslash doubled, as spreadsheets expect.
+		fputcsv( $stream, $cells, ',', '"', '' );
+	}
+
+	private static function read_csv_rows( string $csv_content, int $column_count ): array {
+		// Files exported before 1.3.3 used a backslash as the escape character.
+		foreach ( array( '', '\\' ) as $escape ) {
+			$rows = array();
+			// php://temp is an in-memory stream, not real filesystem I/O, so WP_Filesystem does not apply here.
+			$stream = fopen( 'php://temp', 'r+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+
+			if ( false === $stream ) {
+				return array();
+			}
+
+			fwrite( $stream, $csv_content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+			rewind( $stream );
+			$row = fgetcsv( $stream, null, ',', '"', $escape );
+
+			while ( false !== $row ) {
+				$rows[] = array_map(
+					static function ( $cell ): string {
+						return (string) preg_replace( "/^'(?='*[=+\\-@\\t\\r＝＋－＠])/u", '', (string) $cell );
+					},
+					$row
+				);
+				$row = fgetcsv( $stream, null, ',', '"', $escape );
+			}
+
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+
+			if ( array( $column_count ) === array_values( array_unique( array_map( 'count', $rows ) ) ) ) {
+				return $rows;
+			}
+
+			$first_rows = $first_rows ?? $rows;
 		}
 
-		fwrite( $stream, $csv_content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		rewind( $stream );
+		return $first_rows;
+	}
 
-		$headers = fgetcsv( $stream );
+	private static function import_knowledge_base_from_csv( string $csv_content ): array {
+		$csv_content = preg_replace( '/^\xEF\xBB\xBF/', '', $csv_content );
 		$required_headers = array( 'export_uid', 'status', 'question_generalized', 'answer_generalized', 'source_post_ids', 'matching_method_hint', 'updated_at' );
+		$rows = self::read_csv_rows( (string) $csv_content, count( $required_headers ) );
+		$headers = array_shift( $rows );
 
-		if ( ! is_array( $headers ) || $required_headers !== array_values( $headers ) ) {
-			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		if ( $required_headers !== $headers ) {
 			return array(
 				'created' => 0,
 				'updated' => 0,
@@ -1407,8 +1468,8 @@ final class AISite_Search_Chatbot {
 		$updated = 0;
 		$errors = array();
 
-		while ( ( $row = fgetcsv( $stream ) ) !== false ) {
-			if ( ! is_array( $row ) || count( $row ) !== count( $required_headers ) ) {
+		foreach ( $rows as $row ) {
+			if ( count( $row ) !== count( $required_headers ) ) {
 				$errors[] = __( 'One or more CSV rows are malformed.', 'ai-site-search-chatbot' );
 				continue;
 			}
@@ -1447,8 +1508,6 @@ final class AISite_Search_Chatbot {
 
 			$errors[] = sprintf( /* translators: %s: CSV row export UID that failed to update. */ __( 'Could not update entry %s.', 'ai-site-search-chatbot' ), $record['export_uid'] );
 		}
-
-		fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		return array(
 			'created' => $created,
@@ -1743,10 +1802,23 @@ final class AISite_Search_Chatbot {
 	private static function is_source_post_available( int $post_id ): bool {
 		$post = get_post( $post_id );
 
-		return $post instanceof WP_Post
-			&& 'publish' === $post->post_status
-			&& '' === (string) $post->post_password
-			&& in_array( $post->post_type, self::get_searchable_post_types(), true );
+		if ( ! $post instanceof WP_Post
+			|| 'publish' !== $post->post_status
+			|| '' !== (string) $post->post_password
+			|| ! in_array( $post->post_type, self::get_searchable_post_types(), true )
+		) {
+			return false;
+		}
+
+		/**
+		 * Filters whether the chatbot may use a public post. Return false to keep
+		 * a post out of search results, answers, and saved knowledge, for example
+		 * when a membership plugin restricts it.
+		 *
+		 * @param bool    $searchable Whether the post may be used.
+		 * @param WP_Post $post       The post.
+		 */
+		return (bool) apply_filters( 'aiscb_is_post_searchable', true, $post );
 	}
 
 	private static function get_available_source_post_ids( array $ids ): array {
@@ -2420,7 +2492,8 @@ final class AISite_Search_Chatbot {
 		}
 
 		// Only reveal details of posts the current user is allowed to read.
-		if ( ! current_user_can( 'read_post', $id ) ) {
+		// "read_post" allows every published post, even password protected ones.
+		if ( ! current_user_can( 'read_post', $id ) || ( '' !== (string) $post->post_password && ! current_user_can( 'edit_post', $id ) ) ) {
 			return array(
 				'id'         => $id,
 				'found'      => true,
@@ -2644,6 +2717,16 @@ final class AISite_Search_Chatbot {
 	}
 
 	public static function handle_chat_request( WP_REST_Request $request ) {
+		// Turning the chatbot off must also stop direct calls that would use AI.
+		if ( empty( self::get_settings()['widget_enabled'] ) ) {
+			return new WP_REST_Response(
+				array(
+					'answer' => __( 'The chatbot is currently turned off.', 'ai-site-search-chatbot' ),
+				),
+				403
+			);
+		}
+
 		$message = self::sanitize_message( (string) $request->get_param( 'message' ) );
 
 		if ( self::is_rate_limited() ) {
@@ -2839,11 +2922,7 @@ final class AISite_Search_Chatbot {
 	private static function sanitize_message( string $message ): string {
 		$message = trim( wp_strip_all_tags( $message ) );
 
-		if ( strlen( $message ) > 500 ) {
-			$message = substr( $message, 0, 500 );
-		}
-
-		return $message;
+		return mb_substr( $message, 0, self::MESSAGE_LENGTH_LIMIT, 'UTF-8' );
 	}
 
 	/**
@@ -2972,24 +3051,20 @@ final class AISite_Search_Chatbot {
 	}
 
 	private static function get_client_ip_address(): string {
-		$candidates = array( 'REMOTE_ADDR' );
-
 		/*
-		 * Forwarded-for style headers are trivially spoofable by the client, so
-		 * they are only honored when the site owner explicitly declares that the
-		 * site sits behind a trusted reverse proxy (Cloudflare, nginx, load
-		 * balancer, ...) that overwrites them. Otherwise the per-IP rate limiter
-		 * and AI spend throttle would be bypassable by sending a fresh fake IP
-		 * on every request.
+		 * Forwarded headers are trivially spoofable by the client, so one is only
+		 * honored when the site owner declares which header their proxy overwrites.
+		 * Reading any other header would let visitors bypass the per-IP rate
+		 * limiter and AI spend throttle by sending a fresh fake IP every time.
 		 */
-		if ( self::should_trust_proxy_headers() ) {
-			$candidates = array(
-				'HTTP_CF_CONNECTING_IP',
-				'HTTP_X_REAL_IP',
-				'HTTP_X_FORWARDED_FOR',
-				'REMOTE_ADDR',
-			);
-		}
+		$headers = array(
+			'cf-connecting-ip' => array( 'HTTP_CF_CONNECTING_IP' ),
+			'x-real-ip'        => array( 'HTTP_X_REAL_IP' ),
+			'x-forwarded-for'  => array( 'HTTP_X_FORWARDED_FOR' ),
+			'auto'             => array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR' ),
+		);
+		$trusted_header = self::sanitize_trusted_proxy_header( self::get_settings()['trusted_proxy_header'] );
+		$candidates = array_merge( $headers[ $trusted_header ] ?? array(), array( 'REMOTE_ADDR' ) );
 
 		foreach ( $candidates as $server_key ) {
 			if ( empty( $_SERVER[ $server_key ] ) ) {
@@ -2998,6 +3073,12 @@ final class AISite_Search_Chatbot {
 
 			$raw_value = sanitize_text_field( wp_unslash( (string) $_SERVER[ $server_key ] ) );
 			$parts = array_map( 'trim', explode( ',', $raw_value ) );
+
+			// Proxies append to X-Forwarded-For, so only the last address is theirs.
+			if ( 'x-forwarded-for' === $trusted_header ) {
+				$parts = array_reverse( $parts );
+			}
+
 
 			foreach ( $parts as $part ) {
 				if ( '' === $part ) {
@@ -3011,12 +3092,6 @@ final class AISite_Search_Chatbot {
 		}
 
 		return 'unknown';
-	}
-
-	private static function should_trust_proxy_headers(): bool {
-		$settings = self::get_settings();
-
-		return ! empty( $settings['trust_proxy_headers'] );
 	}
 
 	/**
@@ -3173,7 +3248,7 @@ final class AISite_Search_Chatbot {
 
 		$payload = wp_json_encode(
 			array(
-				'cache_version' => 4,
+				'cache_version' => 5,
 				'provider' => isset( $settings['ai_provider'] ) ? (string) $settings['ai_provider'] : '',
 				'model' => isset( $settings['model'] ) ? (string) $settings['model'] : '',
 				'message' => self::normalize_message_for_cache( $message ),
@@ -3190,11 +3265,26 @@ final class AISite_Search_Chatbot {
 		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $message, 'UTF-8' ) : strtolower( $message );
 	}
 
+	/**
+	 * Post types the chatbot may read: public ones that the site itself also
+	 * includes in its search.
+	 */
 	private static function get_searchable_post_types(): array {
-		$post_types = get_post_types( array( 'public' => true ), 'names' );
+		$post_types = get_post_types(
+			array(
+				'public'              => true,
+				'exclude_from_search' => false,
+			),
+			'names'
+		);
 		unset( $post_types['attachment'] );
 
-		return array_values( $post_types );
+		/**
+		 * Filters the post types the chatbot searches.
+		 *
+		 * @param string[] $post_types Post type names.
+		 */
+		return array_values( (array) apply_filters( 'aiscb_searchable_post_types', array_values( $post_types ) ) );
 	}
 
 	private static function search_site_content( string $message, array $settings = array(), array $route = array(), ?AISCB_AI_Usage_Accumulator $usage_accumulator = null ): array {
@@ -3256,7 +3346,7 @@ final class AISite_Search_Chatbot {
 			)
 		);
 
-		foreach ( $query->posts as $post_id ) {
+		foreach ( array_filter( $query->posts, array( __CLASS__, 'is_source_post_available' ) ) as $post_id ) {
 			$title = wp_strip_all_tags( get_the_title( (int) $post_id ) );
 			// Series titles such as "Shadow Detective - Casebook" share their
 			// leading part, which makes a good search term on its own.
@@ -3328,6 +3418,7 @@ final class AISite_Search_Chatbot {
 					'fields'              => 'ids',
 					'ignore_sticky_posts' => true,
 					'no_found_rows'       => true,
+					'has_password'        => false,
 				)
 			);
 
@@ -3533,6 +3624,7 @@ final class AISite_Search_Chatbot {
 					'posts_per_page'      => 10,
 					'ignore_sticky_posts' => true,
 					'no_found_rows'       => true,
+					'has_password'        => false, // Core hides these only from visitors who are not logged in.
 				)
 			);
 
@@ -3543,7 +3635,7 @@ final class AISite_Search_Chatbot {
 			);
 
 			foreach ( $posts as $post ) {
-				if ( ! $post instanceof WP_Post ) {
+				if ( ! $post instanceof WP_Post || ! self::is_source_post_available( (int) $post->ID ) ) {
 					continue;
 				}
 
@@ -4337,13 +4429,14 @@ final class AISite_Search_Chatbot {
 		foreach ( $post_ids as $post_id ) {
 			$post = get_post( $post_id );
 
-			if ( ! $post instanceof WP_Post || ! self::content_has_dynamic_output( (string) $post->post_content ) ) {
+			if ( ! $post instanceof WP_Post || ! self::is_source_post_available( $post_id ) || ! self::content_has_dynamic_output( (string) $post->post_content ) ) {
 				continue;
 			}
 
 			$cached = get_post_meta( $post_id, self::SHORTCODE_TEXT_META_KEY, true );
 			$is_fresh = is_array( $cached )
-				&& isset( $cached['modified'], $cached['rendered_at'], $cached['text'] )
+				&& isset( $cached['version'], $cached['modified'], $cached['rendered_at'], $cached['text'] )
+				&& self::SHORTCODE_TEXT_VERSION === $cached['version']
 				&& $cached['modified'] === $post->post_modified_gmt
 				&& ( time() - (int) $cached['rendered_at'] ) < self::SHORTCODE_TEXT_TTL;
 
@@ -4356,6 +4449,7 @@ final class AISite_Search_Chatbot {
 				}
 
 				$cached = array(
+					'version'     => self::SHORTCODE_TEXT_VERSION,
 					'modified'    => $post->post_modified_gmt,
 					'rendered_at' => time(),
 					'text'        => $text,
@@ -4364,8 +4458,9 @@ final class AISite_Search_Chatbot {
 			}
 
 			// A stale copy is still better than skipping the post; it is
-			// refreshed on a later request once the render budget allows.
-			if ( is_array( $cached ) && ! empty( $cached['text'] ) ) {
+			// refreshed on a later request once the render budget allows. Copies
+			// from before the text was always rendered as a visitor are not used.
+			if ( is_array( $cached ) && self::SHORTCODE_TEXT_VERSION === ( $cached['version'] ?? 0 ) && ! empty( $cached['text'] ) ) {
 				$texts[ $post_id ] = (string) $cached['text'];
 			}
 		}
@@ -4453,7 +4548,7 @@ final class AISite_Search_Chatbot {
 		foreach ( $post_rows as $post_row ) {
 			$post = get_post( (int) $post_row->ID );
 
-			if ( ! $post instanceof WP_Post ) {
+			if ( ! $post instanceof WP_Post || ! self::is_source_post_available( (int) $post->ID ) ) {
 				continue;
 			}
 
@@ -4474,7 +4569,7 @@ final class AISite_Search_Chatbot {
 	private static function build_search_result_item( WP_Post $post, array $queries = array() ): array {
 		$rendered_content = self::render_post_content_text( $post );
 		$content          = trim( $rendered_content . "\n" . self::get_post_meta_search_text( (int) $post->ID ) );
-		$excerpt          = wp_strip_all_tags( do_shortcode( get_the_excerpt( $post ) ) );
+		$excerpt          = self::get_visitor_excerpt( $post );
 		$content_snippet  = self::build_matching_content_snippet( $content, $queries, 320 );
 
 		if ( '' === trim( $excerpt ) ) {
@@ -4495,30 +4590,82 @@ final class AISite_Search_Chatbot {
 	 * Renders dynamic blocks and shortcodes so text produced by plugins is part
 	 * of the content the AI sees, then strips it to plain text.
 	 */
+	/**
+	 * Returns the text a visitor who is not logged in sees on the post's page.
+	 * Running "the_content" lets plugins that restrict or replace content there
+	 * do the same here, and always rendering as a visitor keeps member-only text
+	 * out of caches, saved knowledge, and other people's answers.
+	 */
 	private static function render_post_content_text( WP_Post $post ): string {
-		$content = (string) $post->post_content;
+		static $rendered = array();
 
-		if ( '' === trim( $content ) ) {
+		if ( '' === trim( (string) $post->post_content ) ) {
 			return '';
 		}
 
-		// Blocks and shortcodes that read the current post must see this one.
+		$key = $post->ID . ':' . md5( $post->post_content );
+
+		if ( ! isset( $rendered[ $key ] ) ) {
+			$rendered[ $key ] = self::render_as_visitor(
+				$post,
+				static function () use ( $post ): string {
+					return (string) apply_filters( 'the_content', $post->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter.
+				}
+			);
+		}
+
+		return $rendered[ $key ];
+	}
+
+	private static function get_visitor_excerpt( WP_Post $post ): string {
+		if ( ! has_excerpt( $post ) ) {
+			return wp_trim_words( self::render_post_content_text( $post ), 55 );
+		}
+
+		return self::render_as_visitor(
+			$post,
+			static function () use ( $post ): string {
+				return do_shortcode( get_the_excerpt( $post ) );
+			}
+		);
+	}
+
+	/**
+	 * Runs a callback that outputs post HTML as a logged-out visitor with the
+	 * post set up as the current one, and returns the result as plain text.
+	 */
+	private static function render_as_visitor( WP_Post $post, callable $callback ): string {
+		$user_id = get_current_user_id();
 		$previous_post = $GLOBALS['post'] ?? null;
-		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		if ( $user_id > 0 ) {
+			wp_set_current_user( 0 );
+		}
+
+		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored below.
 		setup_postdata( $post );
+		ob_start();
 
-		if ( function_exists( 'has_blocks' ) && has_blocks( $content ) ) {
-			$content = do_blocks( $content );
+		try {
+			$html = $callback();
+		} finally {
+			// Anything a filter prints directly would break the JSON response.
+			ob_end_clean();
+			$GLOBALS['post'] = $previous_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restores the earlier value.
+
+			if ( $previous_post instanceof WP_Post ) {
+				setup_postdata( $previous_post );
+			}
+
+			if ( $user_id > 0 ) {
+				wp_set_current_user( $user_id );
+			}
 		}
 
-		$content = wp_strip_all_tags( do_shortcode( $content ) );
-		$GLOBALS['post'] = $previous_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$text = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
-		if ( $previous_post instanceof WP_Post ) {
-			setup_postdata( $previous_post );
-		}
-
-		return $content;
+		// "the_content" curls quotes; undo it so the text matches what visitors type.
+		return trim( str_replace( array( '‘', '’', '“', '”' ), array( "'", "'", '"', '"' ), $text ) );
 	}
 
 	private static function build_matching_content_snippet( string $content, array $queries, int $limit = 320 ): string {
@@ -4740,6 +4887,12 @@ final class AISite_Search_Chatbot {
 				$logs[ $index ]['log_id'] = wp_generate_uuid4();
 				$needs_backfill = true;
 			}
+
+			// Entries logged before 1.3.3 hold the full address.
+			if ( is_array( $log ) && isset( $log['ip'] ) && self::mask_ip_address( (string) $log['ip'] ) !== $log['ip'] ) {
+				$logs[ $index ]['ip'] = self::mask_ip_address( (string) $log['ip'] );
+				$needs_backfill = true;
+			}
 		}
 
 		if ( $needs_backfill ) {
@@ -4839,6 +4992,31 @@ final class AISite_Search_Chatbot {
 		return $overview;
 	}
 
+	public static function mask_ip_address( string $ip_address ): string {
+		if ( '' === $ip_address ) {
+			return '-';
+		}
+
+		if ( false !== strpos( $ip_address, ':' ) ) {
+			$parts = explode( ':', $ip_address );
+
+			if ( count( $parts ) > 2 ) {
+				return implode( ':', array_slice( $parts, 0, 2 ) ) . ':*';
+			}
+		}
+
+		if ( false !== strpos( $ip_address, '.' ) ) {
+			$parts = explode( '.', $ip_address );
+
+			if ( 4 === count( $parts ) ) {
+				$parts[3] = '*';
+				return implode( '.', $parts );
+			}
+		}
+
+		return $ip_address;
+	}
+
 	private static function append_chat_log( array $entry ): void {
 		$question = isset( $entry['question'] ) ? self::trim_chat_log_text( (string) $entry['question'], 700 ) : '';
 
@@ -4863,7 +5041,7 @@ final class AISite_Search_Chatbot {
 				'knowledge_candidate_note' => isset( $entry['knowledge_candidate_note'] ) ? self::trim_chat_log_text( (string) $entry['knowledge_candidate_note'], 1000 ) : '',
 				'knowledge_candidate_pii_flag' => ! empty( $entry['knowledge_candidate_pii_flag'] ),
 				'ai_usage_summary' => isset( $entry['ai_usage_summary'] ) ? self::sanitize_ai_usage_summary_for_log( (array) $entry['ai_usage_summary'] ) : array(),
-				'ip'           => self::get_client_ip_address(),
+				'ip'           => self::mask_ip_address( self::get_client_ip_address() ),
 			)
 		);
 
@@ -5088,8 +5266,8 @@ final class AISite_Search_Chatbot {
 			return '';
 		}
 
-		if ( strlen( $text ) > $limit ) {
-			$text = substr( $text, 0, $limit ) . '...';
+		if ( self::unicode_length( $text ) > $limit ) {
+			$text = mb_substr( $text, 0, $limit, 'UTF-8' ) . '...';
 		}
 
 		return $text;
@@ -5339,7 +5517,7 @@ final class AISite_Search_Chatbot {
 	}
 
 	private static function build_site_context_summary(): string {
-		$cache_key = 'aiscb_site_context_summary';
+		$cache_key = 'aiscb_site_context_summary_2';
 		$cached = get_transient( $cache_key );
 
 		if ( is_string( $cached ) && '' !== $cached ) {
@@ -5358,13 +5536,11 @@ final class AISite_Search_Chatbot {
 			$lines[] = 'Site description: ' . $site_description;
 		}
 
-		$post_types = get_post_types( array( 'public' => true ), 'names' );
-		unset( $post_types['attachment'] );
-
 		$query = new WP_Query(
 			array(
-				'post_type'           => array_values( $post_types ),
+				'post_type'           => self::get_searchable_post_types(),
 				'post_status'         => 'publish',
+				'has_password'        => false,
 				'posts_per_page'      => 10,
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
@@ -5379,12 +5555,12 @@ final class AISite_Search_Chatbot {
 			$lines[] = 'Public content examples:';
 
 			foreach ( $query->posts as $post ) {
-				if ( ! $post instanceof WP_Post ) {
+				if ( ! $post instanceof WP_Post || ! self::is_source_post_available( (int) $post->ID ) ) {
 					continue;
 				}
 
 				$title = wp_strip_all_tags( get_the_title( $post ) );
-				$excerpt = trim( wp_strip_all_tags( do_shortcode( get_the_excerpt( $post ) ) ) );
+				$excerpt = self::get_visitor_excerpt( $post );
 				$line = '- ' . $title;
 
 				if ( '' !== $excerpt ) {
@@ -5403,6 +5579,10 @@ final class AISite_Search_Chatbot {
 		return $summary;
 	}
 
+	/**
+	 * Shortens text for an AI prompt. The limit is in bytes, which tracks token
+	 * cost more evenly across languages than characters do.
+	 */
 	private static function trim_text_for_prompt( string $text, int $limit ): string {
 		$text = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $text ) ) );
 
@@ -5411,7 +5591,14 @@ final class AISite_Search_Chatbot {
 		}
 
 		if ( strlen( $text ) > $limit ) {
-			$text = substr( $text, 0, $limit ) . '...';
+			$text = substr( $text, 0, $limit );
+
+			// Drop the rest of a character that was cut in half.
+			while ( '' !== $text && 1 !== preg_match( '//u', $text ) ) {
+				$text = substr( $text, 0, -1 );
+			}
+
+			$text .= '...';
 		}
 
 		return $text;

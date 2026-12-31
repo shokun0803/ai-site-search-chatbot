@@ -217,7 +217,7 @@
 
 					var data = await response.json();
 					messages.removeChild( pending );
-					var answerText = data.answer || 'No answer was returned.';
+					var answerText = data.answer || errorLabel;
 					var answerSources = data.sources || [];
 					addMessage( messages, 'assistant', answerText, answerSources );
 					historyMessages.push( { role: 'assistant', text: answerText, sources: answerSources } );

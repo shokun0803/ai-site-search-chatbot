@@ -171,7 +171,7 @@ final class AISite_Search_Chatbot_Frontend {
 					<div class="aiscb-widget__messages" aria-live="polite" aria-label="<?php echo esc_attr__( 'Chat messages', 'ai-site-search-chatbot' ); ?>"></div>
 					<form class="aiscb-widget__form">
 						<label class="screen-reader-text" for="<?php echo esc_attr( $input_id ); ?>"><?php echo esc_html__( 'Your question', 'ai-site-search-chatbot' ); ?></label>
-						<textarea id="<?php echo esc_attr( $input_id ); ?>" class="aiscb-widget__input" rows="3" placeholder="<?php echo esc_attr__( 'Ask a question about products, services, or help pages...', 'ai-site-search-chatbot' ); ?>"></textarea>
+						<textarea id="<?php echo esc_attr( $input_id ); ?>" class="aiscb-widget__input" rows="3" maxlength="<?php echo esc_attr( (string) AISite_Search_Chatbot::MESSAGE_LENGTH_LIMIT ); ?>" placeholder="<?php echo esc_attr__( 'Ask a question about products, services, or help pages...', 'ai-site-search-chatbot' ); ?>"></textarea>
 						<button type="submit" class="aiscb-widget__submit"><?php echo esc_html__( 'Send', 'ai-site-search-chatbot' ); ?></button>
 					</form>
 				</div>
