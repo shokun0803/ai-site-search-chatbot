@@ -128,6 +128,10 @@ final class AISite_Search_Chatbot_Admin {
 					'knowledgeNewEntry'        => __( 'New entry', 'ai-site-search-chatbot' ),
 					'knowledgeEditEntry'       => __( 'Edit entry', 'ai-site-search-chatbot' ),
 					'knowledgeNoEntries'       => __( 'No saved knowledge entries yet.', 'ai-site-search-chatbot' ),
+					/* translators: %d: number of saved knowledge entries. */
+					'knowledgeTotal'           => __( '%d entries', 'ai-site-search-chatbot' ),
+					/* translators: 1: current page number, 2: total number of pages. */
+					'knowledgePageStatus'      => __( 'Page %1$d of %2$d', 'ai-site-search-chatbot' ),
 					'knowledgeImportMissing'   => __( 'Choose a CSV file before importing.', 'ai-site-search-chatbot' ),
 					'knowledgeSearchPlaceholder' => __( 'Search saved knowledge', 'ai-site-search-chatbot' ),
 					'knowledgeStatusAll'       => __( 'All statuses', 'ai-site-search-chatbot' ),
@@ -738,6 +742,13 @@ final class AISite_Search_Chatbot_Admin {
 							</tbody>
 						</table>
 					</div>
+
+					<nav id="aiscb_knowledge_pagination" class="aiscb-knowledge-pagination" aria-label="<?php echo esc_attr( __( 'Saved knowledge pages', 'ai-site-search-chatbot' ) ); ?>" hidden>
+						<span id="aiscb_knowledge_total"></span>
+						<button type="button" class="button" id="aiscb_knowledge_prev"><?php echo esc_html( __( 'Previous', 'ai-site-search-chatbot' ) ); ?></button>
+						<span id="aiscb_knowledge_page_status" aria-live="polite"></span>
+						<button type="button" class="button" id="aiscb_knowledge_next"><?php echo esc_html( __( 'Next', 'ai-site-search-chatbot' ) ); ?></button>
+					</nav>
 				</div>
 
 				<div class="aiscb-knowledge-panel">

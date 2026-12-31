@@ -599,6 +599,19 @@
 	border-radius: 8px;
 }
 
+.aiscb-admin .aiscb-knowledge-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-top: 12px;
+}
+
+.aiscb-admin .aiscb-knowledge-pagination[hidden] {
+	display: none;
+}
+
 .aiscb-admin .aiscb-knowledge-table th {
 	position: sticky;
 	top: 0;

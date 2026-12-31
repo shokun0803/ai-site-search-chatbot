@@ -162,6 +162,9 @@
 			updateProviderInfo();
 		}
 
+		var knowledgePerPage = 20;
+		var knowledgePage = 1;
+		var knowledgeRequestId = 0;
 		var knowledgeItems = [];
 		var knowledgeNotice = document.getElementById( 'aiscb_knowledge_notice' );
 		var knowledgeTableBody = document.getElementById( 'aiscb_knowledge_table_body' );
@@ -543,7 +546,25 @@
 			}
 		}
 
-		async function loadKnowledgeEntries() {
+		function renderKnowledgePagination( total ) {
+			var pagination = document.getElementById( 'aiscb_knowledge_pagination' );
+			var totalPages = Math.max( 1, Math.ceil( total / knowledgePerPage ) );
+
+			if ( ! pagination ) {
+				return;
+			}
+
+			pagination.hidden = total < 1;
+			document.getElementById( 'aiscb_knowledge_total' ).textContent = i18n.knowledgeTotal.replace( '%d', String( total ) );
+			document.getElementById( 'aiscb_knowledge_page_status' ).textContent = i18n.knowledgePageStatus
+				.replace( '%1$d', String( knowledgePage ) )
+				.replace( '%2$d', String( totalPages ) );
+			document.getElementById( 'aiscb_knowledge_prev' ).disabled = knowledgePage <= 1;
+			document.getElementById( 'aiscb_knowledge_next' ).disabled = knowledgePage >= totalPages;
+		}
+
+		// Loads the given page, or reloads the current one when no page is given.
+		async function loadKnowledgeEntries( page ) {
 			if ( ! isKnowledgeUIAvailable() ) {
 				return;
 			}
@@ -551,8 +572,10 @@
 			var searchField = document.getElementById( 'aiscb_knowledge_search' );
 			var statusField = document.getElementById( 'aiscb_knowledge_status_filter' );
 			var params = new URLSearchParams();
-			params.set( 'page', '1' );
-			params.set( 'per_page', '100' );
+			var requestedPage = page || knowledgePage;
+			var requestId = ++knowledgeRequestId;
+			params.set( 'page', String( requestedPage ) );
+			params.set( 'per_page', String( knowledgePerPage ) );
 
 			if ( searchField && searchField.value.trim() ) {
 				params.set( 'search', searchField.value.trim() );
@@ -571,14 +594,38 @@
 				} );
 				var data = await response.json();
 
+				// A newer request has started, so this response is out of date.
+				if ( requestId !== knowledgeRequestId ) {
+					return;
+				}
+
 				if ( ! response.ok ) {
 					showKnowledgeNotice( 'error', data && data.message ? data.message : i18n.knowledgeLoadFailed );
 					return;
 				}
 
+				var total = Number( data.total ) || 0;
+				var lastPage = Math.max( 1, Math.ceil( total / knowledgePerPage ) );
+
+				// The page can disappear after a delete or a status change.
+				if ( requestedPage > lastPage ) {
+					await loadKnowledgeEntries( lastPage );
+					return;
+				}
+
+				if ( requestedPage !== knowledgePage ) {
+					knowledgeTableBody.closest( '.aiscb-knowledge-table-wrap' ).scrollTop = 0;
+				}
+
+				knowledgePage = requestedPage;
 				knowledgeItems = Array.isArray( data.items ) ? data.items : [];
 				renderKnowledgeRows( knowledgeItems );
+				renderKnowledgePagination( total );
 			} catch ( error ) {
+				if ( requestId !== knowledgeRequestId ) {
+					return;
+				}
+
 				showKnowledgeNotice( 'error', i18n.knowledgeLoadFailed );
 			}
 		}
@@ -609,7 +656,8 @@
 
 				showKnowledgeNotice( 'success', i18n.knowledgeSaved );
 				resetKnowledgeForm();
-				await loadKnowledgeEntries();
+				// A new entry is listed first, so show the page it is on.
+				await loadKnowledgeEntries( id ? knowledgePage : 1 );
 			} catch ( error ) {
 				showKnowledgeNotice( 'error', i18n.knowledgeSaveFailed );
 			} finally {
@@ -911,7 +959,15 @@
 				} );
 			}
 			document.getElementById( 'aiscb_knowledge_cancel' ).addEventListener( 'click', resetKnowledgeForm );
-			document.getElementById( 'aiscb_knowledge_refresh' ).addEventListener( 'click', loadKnowledgeEntries );
+			document.getElementById( 'aiscb_knowledge_refresh' ).addEventListener( 'click', function () {
+				loadKnowledgeEntries();
+			} );
+			document.getElementById( 'aiscb_knowledge_prev' ).addEventListener( 'click', function () {
+				loadKnowledgeEntries( Math.max( 1, knowledgePage - 1 ) );
+			} );
+			document.getElementById( 'aiscb_knowledge_next' ).addEventListener( 'click', function () {
+				loadKnowledgeEntries( knowledgePage + 1 );
+			} );
 			document.getElementById( 'aiscb_knowledge_create' ).addEventListener( 'click', resetKnowledgeForm );
 
 			var knowledgeExportButton = document.getElementById( 'aiscb_knowledge_export' );
@@ -925,8 +981,11 @@
 				knowledgeImportButton.addEventListener( 'click', importKnowledgeEntries );
 			}
 
-			document.getElementById( 'aiscb_knowledge_search' ).addEventListener( 'change', loadKnowledgeEntries );
-			document.getElementById( 'aiscb_knowledge_status_filter' ).addEventListener( 'change', loadKnowledgeEntries );
+			[ 'aiscb_knowledge_search', 'aiscb_knowledge_status_filter' ].forEach( function ( fieldId ) {
+				document.getElementById( fieldId ).addEventListener( 'change', function () {
+					loadKnowledgeEntries( 1 );
+				} );
+			} );
 			loadKnowledgeEntries();
 			resetKnowledgeForm( false );
 		}
